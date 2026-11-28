@@ -21,6 +21,9 @@ window.SITE = {
   // Google Analytics 4: Measurement ID from GA4 > Admin > Data streams (looks like "G-XXXXXXXXXX"). Empty = off.
   ga4Id: "",
 
+  // Microsoft Clarity: Project ID from clarity.microsoft.com > Settings > Overview (letters+numbers, e.g. "abc123xyz"). Empty = off.
+  clarityId: "zkt0watcpi",
+
   // Small badge on the hero photo. Set to "" to hide it after launch.
   badge: "SOFT OPENING · 15.11"
 };
