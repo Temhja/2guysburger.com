@@ -187,42 +187,64 @@
   if (OF.length) {
     var WINGS = (CAT.w1 || { items: [] }).items, cheap = BUR.slice().sort(function (x, y) { return x.p - y.p; });
     var pick = {};
-    var freeTxt = function (o) { return o.free.map(function (f) { return f === "wings" ? "أجنحة" : ITEMS[f] ? ITEMS[f].ar : ""; }).join(" + "); };
     var dlg = document.createElement("div"); dlg.className = "ofr"; dlg.hidden = true; dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-modal", "true"); dlg.setAttribute("aria-labelledby", "ofrH");
+    var tile = function (o, it, kind, k) {
+      var free = kind !== "b";
+      return '<button type="button" class="tl' + (free ? " tf" : "") + '" ' + (kind === "b" ? 'data-ob="' + o.id + ':' + k + '"' : kind === "w" ? 'data-ow="' + o.id + ':' + it.id + '" role="radio"' : 'disabled') + '>' +
+        '<span class="ph"><img src="' + img(it.id, 1) + '" alt="" width="64" height="64">' + (kind === "b" ? '<b class="ct" data-ov="' + o.id + ':' + k + '"></b>' : '') + '</span>' +
+        '<span class="nm">' + it.ar + '</span><span class="pz">' + (free ? "مجاناً" : money(it.p)) + '</span>' +
+        (kind === "b" ? '<span class="mn" data-om="' + o.id + ':' + k + '" role="button" aria-label="شيل ' + esc(it.ar) + '">−</span>' : '') + '</button>';
+    };
     dlg.innerHTML = '<div class="ofr-bg" data-x></div><div class="ofr-box"><div class="ofr-top"><div><p class="ofr-k">OFFERS</p><h2 id="ofrH">عروض <em><bdi dir="ltr">2 Guys</bdi></em></h2></div><button type="button" class="ofr-x" data-x><span aria-hidden="true">×</span>اغلق</button></div>' +
-      '<p class="ofr-s">اختار البرگر من أي نوع، والباقي علينا.</p>' +
+      '<p class="ofr-s">اضغط على العرض، واختار البرگر اللي تريده.</p>' +
       OF.map(function (o) {
-        pick[o.id] = { c: [o.n, 0], w: WINGS[0] ? WINGS[0].id : "w1" };
-        var thumbs = []; for (var k = 0; k < o.n; k++) thumbs.push('<img src="' + img(cheap[k % cheap.length].id, 1) + '" alt="" width="64" height="64">');
-        o.free.forEach(function (f) { thumbs.push('<span class="fr"><img src="' + img(f === "wings" ? (WINGS[0] || {}).id : f, 1) + '" alt="" width="64" height="64"><b>مجاناً</b></span>'); });
-        return '<div class="ofc" data-o="' + o.id + '"><div class="ofc-h"><span class="ofc-n">' + o.n + '</span><div><h3>' + (o.head || o.title) + '</h3><p>' + cheap.map(function (b) { return b.ar; }).join(" لو ") + '، لو تخلط بيناتهم</p></div></div>' +
-          '<div class="ofc-im">' + thumbs.join("") + '</div>' +
-          '<div class="ofc-pk">' + cheap.map(function (b, k) { return '<div class="rowx"><span>' + b.ar + '</span><span class="step"><button type="button" data-oc="' + o.id + ':' + k + ':-1" aria-label="نقّص ' + esc(b.ar) + '">−</button><span data-ov="' + o.id + ':' + k + '"></span><button type="button" data-oc="' + o.id + ':' + k + ':1" aria-label="زيد ' + esc(b.ar) + '">+</button></span></div>'; }).join("") +
-          (o.free.indexOf("wings") > -1 && WINGS.length > 1 ? '<div class="ofc-w" role="radiogroup" aria-label="نوع الأجنحة">' + WINGS.map(function (w) { return '<button type="button" data-ow="' + o.id + ':' + w.id + '">' + w.ar + '</button>'; }).join("") + '</div>' : "") +
-          '</div><div class="ofc-ft"><span class="num" data-op="' + o.id + '"></span><button type="button" class="btn" data-oa="' + o.id + '">اختار</button></div></div>';
+        pick[o.id] = { c: cheap.map(function () { return 0; }), w: WINGS[0] ? WINGS[0].id : "w1" };
+        var hasW = o.free.indexOf("wings") > -1, others = o.free.filter(function (f) { return f !== "wings" && ITEMS[f]; });
+        return '<div class="ofc" data-o="' + o.id + '">' +
+          '<button type="button" class="ofc-hd" data-open="' + o.id + '" aria-expanded="false"><span class="ofc-n">' + o.n + '</span><span class="ofc-t"><b>' + (o.head || o.title) + '</b><small>من <span class="num">' + money(cheap[0].p * o.n) + '</span></small></span><span class="ofc-go">اختار</span></button>' +
+          '<div class="ofc-bd">' +
+            '<p class="sh"><span>١</span> اختار ' + o.n + ' برگر <em data-oq="' + o.id + '"></em></p>' +
+            '<div class="tls">' + cheap.map(function (b, k) { return tile(o, b, "b", k); }).join("") + '</div>' +
+            (hasW && WINGS.length ? '<p class="sh"><span>٢</span> الأجنحة علينا، اختار الصوص</p><div class="tls" role="radiogroup" aria-label="نوع الأجنحة">' + WINGS.map(function (w) { return tile(o, w, "w"); }).join("") + '</div>' : '') +
+            (others.length ? '<p class="sh"><span>٣</span> وهم علينا</p><div class="tls">' + others.map(function (f) { return tile(o, ITEMS[f], "f"); }).join("") + '</div>' : '') +
+            '<div class="ofc-ft"><span class="num" data-op="' + o.id + '"></span><button type="button" class="btn" data-oa="' + o.id + '" disabled></button></div>' +
+          '</div></div>';
       }).join("") + '<p class="ofr-n">تدفع سعر البرگر بس. التوصيل حسب منطقتك.</p><button type="button" class="ofr-close" data-x>اغلق</button></div>';
     document.body.appendChild(dlg);
+    var tot = function (s) { return s.c.reduce(function (x, y) { return x + y; }, 0); };
     var oUI = function () {
-      OF.forEach(function (o) { var s = pick[o.id];
-        s.c.forEach(function (n, k) { var e = dlg.querySelector('[data-ov="' + o.id + ':' + k + '"]'); if (e) e.textContent = n; });
-        dlg.querySelectorAll('[data-ow^="' + o.id + ':"]').forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.ow.split(":")[1] === s.w); });
-        var it = offerItem(o.id + "-" + s.c.join("-") + "-" + s.w); dlg.querySelector('[data-op="' + o.id + '"]').innerHTML = money(it.p);
+      OF.forEach(function (o) { var s = pick[o.id], n = tot(s), left = o.n - n;
+        s.c.forEach(function (v, k) { var e = dlg.querySelector('[data-ov="' + o.id + ':' + k + '"]'); e.textContent = v ? "×" + v : ""; e.closest(".tl").classList.toggle("on", v > 0); });
+        dlg.querySelectorAll('[data-ow^="' + o.id + ':"]').forEach(function (b) { var on = b.dataset.ow.split(":")[1] === s.w; b.setAttribute("aria-checked", on); b.classList.toggle("on", on); });
+        dlg.querySelector('[data-oq="' + o.id + '"]').textContent = n + "/" + o.n;
+        var p = s.c.reduce(function (x, v, k) { return x + v * cheap[k].p; }, 0);
+        dlg.querySelector('[data-op="' + o.id + '"]').innerHTML = n ? money(p) : "";
+        var btn = dlg.querySelector('[data-oa="' + o.id + '"]'); btn.disabled = left > 0;
+        btn.textContent = left > 0 ? (n ? "باقي " + left + " برگر" : "اختار " + o.n + " برگر") : "ضيف العرض للسلة";
       });
     };
+    var openCard = function (id) {
+      dlg.querySelectorAll(".ofc").forEach(function (c) { var on = c.dataset.o === id && !c.classList.contains("open"); c.classList.toggle("open", on); c.querySelector(".ofc-hd").setAttribute("aria-expanded", on); });
+      var c = dlg.querySelector('.ofc[data-o="' + id + '"]'); if (c.classList.contains("open")) setTimeout(function () { c.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 30);
+    };
     var lastFocus;
-    var openOffers = function (auto) { lastFocus = document.activeElement; dlg.hidden = false; document.documentElement.classList.add("lock"); dlg.querySelectorAll(".ofc").forEach(function (c) { c.classList.remove("open"); c.querySelector("[data-oa]").textContent = "اختار"; }); oUI(); var bx = dlg.querySelector(".ofr-box"); bx.tabIndex = -1; bx.focus({ preventScroll: true });
+    var openOffers = function (auto) { lastFocus = document.activeElement; dlg.hidden = false; document.documentElement.classList.add("lock");
+      dlg.querySelectorAll(".ofc").forEach(function (c) { c.classList.remove("open"); c.querySelector(".ofc-hd").setAttribute("aria-expanded", "false"); });
+      OF.forEach(function (o) { pick[o.id].c = cheap.map(function () { return 0; }); }); oUI();
+      var bx = dlg.querySelector(".ofr-box"); bx.tabIndex = -1; bx.focus({ preventScroll: true });
       T("ViewOffers", { auto: !!auto }, true); try { sessionStorage.setItem("2g_ofr", "1"); } catch (e) {} };
     var closeOffers = function () { dlg.hidden = true; document.documentElement.classList.remove("lock"); if (lastFocus && lastFocus.focus) lastFocus.focus(); };
+    var nudge = function (el) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); };
     dlg.addEventListener("click", function (e) {
       var t = e.target, b;
       if (t.closest("[data-x]")) return closeOffers();
-      if ((b = t.closest("[data-oc]"))) { var q = b.dataset.oc.split(":"), s = pick[q[0]], k = +q[1], d = +q[2], o2 = 1 - k;
-        if (s.c[k] + d < 0 || s.c[k] + d > OFB[q[0]].n) return; s.c[k] += d; s.c[o2] -= d; if (s.c[o2] < 0) { s.c[o2] = 0; s.c[k] = OFB[q[0]].n; } oUI(); }
-      if ((b = t.closest("[data-ow]"))) { var w = b.dataset.ow.split(":"); pick[w[0]].w = w[1]; oUI(); }
-      if ((b = t.closest("[data-oa]")) && !b.closest(".ofc").classList.contains("open")) {
-        dlg.querySelectorAll(".ofc").forEach(function (c) { var on = c === b.closest(".ofc"); c.classList.toggle("open", on); c.querySelector("[data-oa]").textContent = on ? "ضيف العرض" : "اختار"; });
-        return; }
-      if ((b = t.closest("[data-oa]"))) { var s2 = pick[b.dataset.oa], id = b.dataset.oa + "-" + s2.c.join("-") + "-" + s2.w; offerItem(id); add(id, 1); closeOffers(); toast("انضاف " + OFB[b.dataset.oa].title + " للسلة"); }
+      if ((b = t.closest("[data-open]"))) return openCard(b.dataset.open);
+      if ((b = t.closest("[data-om]"))) { var m = b.dataset.om.split(":"), sm = pick[m[0]]; if (sm.c[+m[1]] > 0) sm.c[+m[1]]--; return oUI(); }
+      if ((b = t.closest("[data-ob]"))) { var q = b.dataset.ob.split(":"), s = pick[q[0]];
+        if (tot(s) >= OFB[q[0]].n) return nudge(dlg.querySelector('[data-oq="' + q[0] + '"]').parentNode);
+        s.c[+q[1]]++; return oUI(); }
+      if ((b = t.closest("[data-ow]"))) { var w = b.dataset.ow.split(":"); pick[w[0]].w = w[1]; return oUI(); }
+      if ((b = t.closest("[data-oa]")) && !b.disabled) { var s2 = pick[b.dataset.oa], id = b.dataset.oa + "-" + s2.c.join("-") + "-" + s2.w; offerItem(id); add(id, 1); closeOffers(); toast("انضاف " + OFB[b.dataset.oa].title + " للسلة"); }
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !dlg.hidden) closeOffers(); });
     var ob = document.createElement("button"); ob.type = "button"; ob.className = "ofr-btn"; ob.innerHTML = "<span>العروض</span><b>" + OF.length + "</b>";
