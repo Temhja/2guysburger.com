@@ -19,7 +19,7 @@ window.SITE = {
   metaPixelId: "",
 
   // Google Analytics 4: Measurement ID from GA4 > Admin > Data streams (looks like "G-XXXXXXXXXX"). Empty = off.
-  ga4Id: "",
+  ga4Id: "G-PVZWD4C9GR",
 
   // Microsoft Clarity: Project ID from clarity.microsoft.com > Settings > Overview (letters+numbers, e.g. "abc123xyz"). Empty = off.
   clarityId: "zkt0watcpi",
