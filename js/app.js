@@ -234,17 +234,18 @@
       var bx = dlg.querySelector(".ofr-box"); bx.tabIndex = -1; bx.focus({ preventScroll: true });
       T("ViewOffers", { auto: !!auto }, true); try { sessionStorage.setItem("2g_ofr", "1"); } catch (e) {} };
     var closeOffers = function () { dlg.hidden = true; document.documentElement.classList.remove("lock"); if (lastFocus && lastFocus.focus) lastFocus.focus(); };
+    var cE = function (name, id) { try { if (typeof window.clarity === "function") { if (id) window.clarity("set", "offer", id); window.clarity("event", name); } } catch (e) {} };
     var nudge = function (el) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); };
     dlg.addEventListener("click", function (e) {
       var t = e.target, b;
       if (t.closest("[data-x]")) return closeOffers();
-      if ((b = t.closest("[data-open]"))) return openCard(b.dataset.open);
+      if ((b = t.closest("[data-open]"))) { if (!b.closest(".ofc").classList.contains("open")) cE("offer_opened", b.dataset.open); return openCard(b.dataset.open); }
       if ((b = t.closest("[data-om]"))) { var m = b.dataset.om.split(":"), sm = pick[m[0]]; if (sm.c[+m[1]] > 0) sm.c[+m[1]]--; return oUI(); }
       if ((b = t.closest("[data-ob]"))) { var q = b.dataset.ob.split(":"), s = pick[q[0]];
         if (tot(s) >= OFB[q[0]].n) return nudge(dlg.querySelector('[data-oq="' + q[0] + '"]').parentNode);
-        s.c[+q[1]]++; return oUI(); }
+        s.c[+q[1]]++; cE("burger_picked", q[0]); return oUI(); }
       if ((b = t.closest("[data-ow]"))) { var w = b.dataset.ow.split(":"); pick[w[0]].w = w[1]; return oUI(); }
-      if ((b = t.closest("[data-oa]")) && !b.disabled) { var s2 = pick[b.dataset.oa], id = b.dataset.oa + "-" + s2.c.join("-") + "-" + s2.w; offerItem(id); add(id, 1); closeOffers(); toast("انضاف " + OFB[b.dataset.oa].title + " للسلة"); }
+      if ((b = t.closest("[data-oa]")) && !b.disabled) { var s2 = pick[b.dataset.oa], id = b.dataset.oa + "-" + s2.c.join("-") + "-" + s2.w; offerItem(id); add(id, 1); cE("offer_completed", b.dataset.oa); closeOffers(); toast("انضاف " + OFB[b.dataset.oa].title + " للسلة"); }
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !dlg.hidden) closeOffers(); });
     var ob = document.createElement("button"); ob.type = "button"; ob.className = "ofr-btn"; ob.innerHTML = "<span>العروض</span><b>" + OF.length + "</b>";
