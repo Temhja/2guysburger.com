@@ -44,7 +44,7 @@ window.OFFERS = {
    d: short description (optional — leave "" to hide it). */
 window.MENU = [
   { id: "burger", ar: "برگر", en: "Burgers", items: [
-    { id: "b1", ar: "ترفل برگر", en: "Truffle burger", p: 10000, d: "" },
+    { id: "b1", ar: "ترافل برگر", en: "Truffle burger", p: 10000, d: "" },
     { id: "b2", ar: "كلاسيك برگر", en: "Classic burger", p: 8000, d: "" }
   ]},
   { id: "wings", ar: "أجنحة", en: "Wings", items: [
