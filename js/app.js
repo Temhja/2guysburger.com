@@ -132,6 +132,7 @@
   }
   function totals() { var c = 0, t = 0; cart.forEach(function (q, id) { c += q; t += q * ITEMS[id].p; }); return { c: c, t: t }; }
   function badge(pop) {
+    if (window.dealUI) window.dealUI(pop);
     var t = totals(), b = $("badge"); b.textContent = t.c; $("navTot").innerHTML = money(t.t);
     if (pop) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
   }
@@ -228,9 +229,13 @@
       var c = dlg.querySelector('.ofc[data-o="' + id + '"]'); if (c.classList.contains("open")) setTimeout(function () { c.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 30);
     };
     var lastFocus;
-    var openOffers = function (auto) { lastFocus = document.activeElement; dlg.hidden = false; document.documentElement.classList.add("lock");
+    var fromCart = null;
+    var openOffers = function (auto, pre) { lastFocus = document.activeElement; dlg.hidden = false; document.documentElement.classList.add("lock");
       dlg.querySelectorAll(".ofc").forEach(function (c) { c.classList.remove("open"); c.querySelector(".ofc-hd").setAttribute("aria-expanded", "false"); });
-      OF.forEach(function (o) { pick[o.id].c = cheap.map(function () { return 0; }); }); oUI();
+      OF.forEach(function (o) { pick[o.id].c = cheap.map(function () { return 0; }); });
+      fromCart = pre || null;
+      if (pre) { pick[pre.id].c = pre.c.slice(); openCard(pre.id); }
+      oUI();
       var bx = dlg.querySelector(".ofr-box"); bx.tabIndex = -1; bx.focus({ preventScroll: true });
       T("ViewOffers", { auto: !!auto }, true); try { sessionStorage.setItem("2g_ofr", "1"); } catch (e) {} };
     var closeOffers = function () { dlg.hidden = true; document.documentElement.classList.remove("lock"); if (lastFocus && lastFocus.focus) lastFocus.focus(); };
@@ -245,8 +250,43 @@
         if (tot(s) >= OFB[q[0]].n) return nudge(dlg.querySelector('[data-oq="' + q[0] + '"]').parentNode);
         s.c[+q[1]]++; cE("burger_picked", q[0]); return oUI(); }
       if ((b = t.closest("[data-ow]"))) { var w = b.dataset.ow.split(":"); pick[w[0]].w = w[1]; return oUI(); }
-      if ((b = t.closest("[data-oa]")) && !b.disabled) { var s2 = pick[b.dataset.oa], id = b.dataset.oa + "-" + s2.c.join("-") + "-" + s2.w; offerItem(id); add(id, 1); cE("offer_completed", b.dataset.oa); closeOffers(); toast("انضاف " + OFB[b.dataset.oa].title + " للسلة"); }
+      if ((b = t.closest("[data-oa]")) && !b.disabled) { var s2 = pick[b.dataset.oa], id = b.dataset.oa + "-" + s2.c.join("-") + "-" + s2.w; offerItem(id);
+        var conv = fromCart && fromCart.id === b.dataset.oa;
+        if (conv) s2.c.forEach(function (v, k) { var bid = cheap[k].id, have = cart.get(bid) || 0, take = Math.min(v, have); if (take) { if (have - take > 0) cart.set(bid, have - take); else cart.delete(bid); } });
+        add(id, 1); cE("offer_completed", b.dataset.oa);
+        if (conv) { cE("offer_upsold", b.dataset.oa); T("OfferUpsell", { offer: b.dataset.oa, value: ITEMS[id].p, currency: S.currency }, true); }
+        closeOffers(); if (!$("v-cart").hidden) renderCart(); quick();
+        toast(conv ? "تحوّل طلبك لـ" + OFB[b.dataset.oa].title + "، والمجاني انضاف" : "انضاف " + OFB[b.dataset.oa].title + " للسلة"); }
     });
+    /* deal nudge: tells the customer when the burgers already in the cart qualify (or almost) for an offer */
+    var byN = OF.slice().sort(function (x, y) { return x.n - y.n; });
+    var deal = document.createElement("div"); deal.className = "deal"; deal.hidden = true; deal.setAttribute("role", "status");
+    document.body.appendChild(deal);
+    var dealOff = false; try { dealOff = sessionStorage.getItem("2g_deal") === "x"; } catch (e) {}
+    var lastKey = "";
+    window.dealUI = function (pop) {
+      var cnt = cheap.map(function (b) { return cart.get(b.id) || 0; }), n = cnt.reduce(function (x, y) { return x + y; }, 0);
+      var hasOffer = false; cart.forEach(function (q, id) { if (ITEMS[id] && ITEMS[id].offer) hasOffer = true; });
+      var show = !dealOff && !hasOffer && n > 0 && !!byN.length;
+      deal.hidden = !show; document.body.classList.toggle("has-deal", show); if (!show) return;
+      var o = byN.filter(function (x) { return x.n <= n; }).pop(), next = byN.filter(function (x) { return x.n > n; })[0];
+      var html, act, pre;
+      if (!o) { // not enough yet: nudge to the first offer
+        var miss = next.n - n;
+        html = '<b>ضيف ' + (miss === 1 ? "برگر ثاني" : miss + " برگر") + '، و' + freeLine(next) + ' علينا</b><small>عرض ' + next.n + ' برگر · تكدر تختار أي نوع</small>';
+        act = "ضيف"; pre = { id: next.id, c: cnt.slice() };
+      } else {
+        var c = cnt.slice(), left = o.n; c = c.map(function (v) { var t = Math.min(v, left); left -= t; return t; });
+        html = '<b>عندك ' + o.n + ' برگر، ' + freeLine(o) + ' علينا!</b><small>' + (o.free.indexOf("wings") > -1 ? "اختار الصوص وخذها مجاناً" : "خذها مجاناً") + '</small>';
+        act = "استلمها"; pre = { id: o.id, c: c };
+      }
+      deal.innerHTML = '<span class="dg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 4 8.5 4 6 6.5 8 8M12 8s1.5-4 3.5-4S18 6.5 16 8"/></svg></span><span class="dt">' + html + '</span><button type="button" class="da">' + act + '</button><button type="button" class="dx" aria-label="سد">×</button>';
+      deal.querySelector(".da").onclick = function () { cE(o ? "deal_claim" : "deal_nudge", pre.id); openOffers(false, pre); };
+      deal.querySelector(".dx").onclick = function () { dealOff = true; try { sessionStorage.setItem("2g_deal", "x"); } catch (e) {} window.dealUI(); };
+      var key = (o ? o.id : "n") + n; if (key !== lastKey) { lastKey = key; deal.classList.remove("in"); void deal.offsetWidth; deal.classList.add("in"); }
+    };
+    var freeLine = function (o) { var hasW = o.free.indexOf("wings") > -1, fr = o.free.filter(function (f) { return f !== "wings" && ITEMS[f]; }).length; return hasW && fr ? "الأجنحة والبطاطا" : hasW ? "الأجنحة" : "البطاطا"; };
+    window.dealUI();
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !dlg.hidden) closeOffers(); });
     var ob = document.createElement("button"); ob.type = "button"; ob.className = "ofr-btn"; ob.innerHTML = "<span>العروض</span><b>" + OF.length + "</b>";
     ob.onclick = function () { openOffers(false); };
