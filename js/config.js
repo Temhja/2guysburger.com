@@ -32,7 +32,7 @@ window.SITE = {
    Burgers category; the customer picks the mix, price = the burgers' menu prices.
    free: item ids that come free (wings: customer picks the flavour). */
 window.OFFERS = {
-  on: true,
+  on: false,
   list: [
     { id: "o2", n: 2, title: "عرض ٢ برگر", head: "٢ برگر ← الأجنحة علينا", free: ["wings"] },
     { id: "o3", n: 3, title: "عرض ٣ برگر", head: "٣ برگر ← الأجنحة والبطاطا علينا", free: ["wings", "f1"] }
