@@ -16,7 +16,7 @@ window.SITE = {
   curLabel: "د.ع",      // shown on the page
 
   // Meta Pixel: paste the Pixel ID from Events Manager (numbers only). Empty = pixel off.
-  metaPixelId: "",
+  metaPixelId: "1843019853632410",   // "2 Guys Burger - Online Menu", ad account 2guysburger
 
   // Google Analytics 4: Measurement ID from GA4 > Admin > Data streams (looks like "G-XXXXXXXXXX"). Empty = off.
   ga4Id: "G-PVZWD4C9GR",

@@ -30,7 +30,7 @@ robots.txt, sitemap.xml, site.webmanifest
 | Change a price or name | `MENU` → the item's `p` (price in IQD) / `ar` / `en` / `d` (description, optional) |
 | Add Pepsi | uncomment the `d2` line in `MENU` and add `assets/img/menu/d2.webp` + `d2-t.webp` |
 | Change the WhatsApp that receives orders | `whatsapp` (format `9647XXXXXXXXX`, no +, no leading 0) |
-| Turn on Meta Pixel | `metaPixelId: "1234567890"` |
+| Meta Pixel (on: `1843019853632410`, "2 Guys Burger - Online Menu") | `metaPixelId` — set to `""` to turn off |
 | Turn on Google Analytics (visitor count) | `ga4Id: "G-XXXXXXXXXX"` |
 | Remove the "SOFT OPENING" badge | `badge: ""` |
 | Replace a photo | overwrite `assets/img/menu/<id>.webp` and `<id>-t.webp`, same file names |
