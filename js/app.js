@@ -63,6 +63,14 @@
     S.phones.map(function (p) { return '<a href="tel:' + p + '">' + p + "</a>"; }).join("") +
     '<a href="https://www.instagram.com/' + S.instagram + '/" target="_blank" rel="noopener">@' + S.instagram + "</a>";
 
+  /* phone and Instagram taps anywhere on the page: phone orders count as Contact */
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
+    var h = a.getAttribute("href");
+    if (h.indexOf("tel:") === 0) { T("Contact", { method: "phone" }); T("PhoneCall", { number: h.slice(4) }, true); }
+    else if (h.indexOf("instagram.com") > -1) T("InstagramClick", {}, true);
+  });
+
   /* ---------- structured data: menu (built from config so prices stay in one place) ---------- */
   var ld = document.createElement("script"); ld.type = "application/ld+json";
   ld.textContent = JSON.stringify({

@@ -46,6 +46,10 @@ Photos must be **top-down (90°), square, transparent background, dish centred**
 | AddToCart | item added |
 | InitiateCheckout | cart opened |
 | Lead + Contact + custom `WhatsAppOrder` | customer taps "دز الطلب على الواتساب" |
+| Contact + custom `PhoneCall` | customer taps a phone number |
+| custom `InstagramClick` | customer taps the Instagram link |
+
+Automatic advanced matching is on in Events Manager (the name field on the order form feeds it).
 
 Optimise sales campaigns for **Lead**. The order is completed inside WhatsApp, so the site never sees a confirmed Purchase.
 
