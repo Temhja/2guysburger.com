@@ -10,6 +10,15 @@
   var ITEMS = {}, CAT = {};
   MENU.forEach(function (c) { c.items.forEach(function (it, k) { ITEMS[it.id] = it; CAT[it.id] = c; it.no = String(k + 1).padStart(2, "0"); }); });
 
+  /* ---------- double meat: a burger with it is its own cart line, id "<item>-x2" ---------- */
+  var DB = (window.DOUBLE && DOUBLE.on) ? DOUBLE : null;
+  if (DB) DB.items.forEach(function (id) {
+    var b = ITEMS[id]; if (!b) return;
+    b.dbl = id + "-x2";
+    ITEMS[b.dbl] = { id: b.dbl, base: id, ar: b.ar + " + " + DB.ar, en: b.en + " + " + DB.en.toLowerCase(), p: b.p + DB.p, thumb: img(id, 1) };
+  });
+  var baseId = function (id) { return ITEMS[id].base || id; };
+
   /* ---------- offers: cart ids look like o2-<classic>-<truffle>-<wing id> ---------- */
   var OF = (window.OFFERS && OFFERS.on) ? OFFERS.list : [];
   var OFB = {}; OF.forEach(function (o) { OFB[o.id] = o; });
@@ -25,7 +34,7 @@
   }
 
   /* ---------- storage (cart survives a trip to WhatsApp) ---------- */
-  var cart = new Map(), curId = null, qty = 1, code = "", checkoutTracked = false;
+  var cart = new Map(), curId = null, qty = 1, dbl = false, code = "", checkoutTracked = false;
   function save() { try { localStorage.setItem("2g_cart", JSON.stringify([...cart])); } catch (e) {} }
   try { JSON.parse(localStorage.getItem("2g_cart") || "[]").forEach(function (r) { if ((ITEMS[r[0]] || offerItem(r[0])) && r[1] > 0) cart.set(r[0], r[1]); }); } catch (e) {}
 
@@ -50,8 +59,8 @@
   function cartPayload() {
     var t = totals();
     return {
-      content_ids: [...cart.keys()], content_type: "product",
-      contents: [...cart].map(function (r) { return { id: r[0], quantity: r[1], item_price: ITEMS[r[0]].p }; }),
+      content_ids: [...new Set([...cart.keys()].map(baseId))], content_type: "product",
+      contents: [...cart].map(function (r) { return { id: baseId(r[0]), quantity: r[1], item_price: ITEMS[r[0]].p }; }),
       num_items: t.c, value: t.t, currency: S.currency
     };
   }
@@ -112,31 +121,36 @@
     var q = e.target.closest("[data-quick]"); if (!q) return;
     e.preventDefault(); add(q.dataset.quick, 1); toast("انضاف " + ITEMS[q.dataset.quick].ar);
   });
-  function quick() { document.querySelectorAll("[data-quick]").forEach(function (b) { var n = cart.get(b.dataset.quick) || 0; b.classList.toggle("on", n > 0); b.innerHTML = n ? n : plusIcon; }); }
+  function quick() { document.querySelectorAll("[data-quick]").forEach(function (b) { var id = b.dataset.quick, n = (cart.get(id) || 0) + (cart.get(ITEMS[id].dbl) || 0); b.classList.toggle("on", n > 0); b.innerHTML = n ? n : plusIcon; }); }
 
   /* ---------- item ---------- */
   function showItem(id) {
-    var it = ITEMS[id], c = CAT[id]; if (curId !== id) qty = 1; curId = id;
+    var it = ITEMS[id], c = CAT[id]; if (curId !== id) { qty = 1; dbl = false; } curId = id;
     $("crumb").textContent = c.en.toUpperCase() + " · " + it.no + " / " + String(c.items.length).padStart(2, "0");
     $("stage").innerHTML = '<div class="enter"><img class="spin" src="' + img(id) + '" alt="' + esc(it.ar + " – " + it.en) + '" width="900" height="900"></div>';
     $("sw").innerHTML = c.items.map(function (x, k) { return (k ? "<i>لو</i>" : "") + '<button type="button" data-go="' + x.id + '" aria-current="' + (x.id === id) + '" aria-label="' + esc(x.ar) + '">' + x.no + "</button>"; }).join("");
     $("iName").textContent = it.ar; $("iEn").textContent = it.en; $("iDesc").textContent = it.d || ""; $("iDesc").hidden = !it.d;
     $("sw").hidden = c.items.length < 2;
-    $("bothBtn").hidden = c.items.length !== 2; qtyUI();
+    $("bothBtn").hidden = c.items.length !== 2;
+    $("dblBtn").hidden = !it.dbl;
+    if (it.dbl) { $("dblName").textContent = DB.ar; $("dblSize").textContent = "قطعة لحم زيادة " + DB.size; $("dblP").innerHTML = '<bdi dir="ltr">+' + fmt(DB.p) + "</bdi><small>" + S.curLabel + "</small>"; }
+    qtyUI();
     document.title = it.ar + " · " + S.name;
     T("ViewContent", { content_ids: [id], content_name: it.en, content_category: c.en, content_type: "product", value: it.p, currency: S.currency });
   }
-  function qtyUI() { $("qVal").textContent = qty; $("iTot").innerHTML = money(qty * ITEMS[curId].p); }
+  function picked(id) { return dbl && ITEMS[id].dbl || id; }
+  function qtyUI() { $("qVal").textContent = qty; $("iTot").innerHTML = money(qty * ITEMS[picked(curId)].p); $("dblBtn").setAttribute("aria-pressed", dbl); $("bothX").textContent = dbl ? " " + DB.ar : ""; }
+  $("dblBtn").onclick = function () { dbl = !dbl; qtyUI(); };
   $("sw").addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b && b.dataset.go !== curId) location.replace("#" + b.dataset.go); });
   $("qPlus").onclick = function () { qty = Math.min(20, qty + 1); qtyUI(); };
   $("qMinus").onclick = function () { qty = Math.max(1, qty - 1); qtyUI(); };
-  $("addBtn").onclick = function () { add(curId, qty); toast("انضاف " + qty + " × " + ITEMS[curId].ar); };
-  $("bothBtn").onclick = function () { CAT[curId].items.forEach(function (x) { add(x.id, qty); }); toast("انضاف الثنين للسلة"); };
+  $("addBtn").onclick = function () { var id = picked(curId); add(id, qty); toast("انضاف " + qty + " × " + ITEMS[id].ar); };
+  $("bothBtn").onclick = function () { CAT[curId].items.forEach(function (x) { add(picked(x.id), qty); }); toast("انضاف الثنين" + (dbl ? " " + DB.ar : "") + " للسلة"); };
 
   /* ---------- cart ---------- */
   function add(id, n) {
     cart.set(id, (cart.get(id) || 0) + n); save(); badge(true); quick();
-    T("AddToCart", { content_ids: [id], content_name: ITEMS[id].en, content_type: "product", contents: [{ id: id, quantity: n, item_price: ITEMS[id].p }], value: ITEMS[id].p * n, currency: S.currency });
+    T("AddToCart", { content_ids: [baseId(id)], content_name: ITEMS[id].en, content_type: "product", contents: [{ id: baseId(id), quantity: n, item_price: ITEMS[id].p }], value: ITEMS[id].p * n, currency: S.currency });
   }
   function totals() { var c = 0, t = 0; cart.forEach(function (q, id) { c += q; t += q * ITEMS[id].p; }); return { c: c, t: t }; }
   function badge(pop) {
@@ -144,26 +158,41 @@
     var t = totals(), b = $("badge"); b.textContent = t.c; $("navTot").innerHTML = money(t.t);
     if (pop) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
   }
+  /* cart line: add the extra meat to one burger, or take it off */
+  function dblChip(i) {
+    if (i.dbl) return '<button type="button" class="x2" data-swap="' + i.id + '" data-to="' + i.dbl + '" aria-label="ضيف ' + esc(DB.ar) + " لـ" + esc(i.ar) + '">+ ' + DB.ar + ' <span class="num">' + fmt(DB.p) + "</span></button>";
+    if (i.base) return '<button type="button" class="x2 off" data-swap="' + i.id + '" data-to="' + i.base + '">شيل الدبل</button>';
+    return "";
+  }
+  function swapOne(from, to) {
+    var next = new Map(), had = cart.has(to);
+    cart.forEach(function (q, id) {
+      if (id === from) { if (q > 1) next.set(id, q - 1); if (!had) next.set(to, 1); }
+      else next.set(id, id === to ? q + 1 : q);
+    });
+    cart = next;
+  }
   function renderCart() {
     var t = totals(); $("cartFull").hidden = !t.c; $("cartEmpty").hidden = !!t.c; if (!t.c) return;
     if (!code) code = "2G-" + String(Math.floor(1000 + Math.random() * 9000));
     $("cl").innerHTML = [...cart].map(function (r) { var id = r[0], q = r[1], i = ITEMS[id];
-      return '<div class="ci"><img src="' + (i.thumb || img(id, 1)) + '" alt="" width="60" height="60"><div><h3>' + i.ar + '</h3><span class="num">' + money(i.p * q) + "</span></div>" +
+      return '<div class="ci"><img src="' + (i.thumb || img(id, 1)) + '" alt="" width="60" height="60"><div><h3>' + i.ar + '</h3><span class="num">' + money(i.p * q) + "</span>" + dblChip(i) + "</div>" +
         '<span class="step"><button type="button" data-dec="' + id + '" aria-label="نقّص ' + esc(i.ar) + '">−</button><span>' + q + '</span><button type="button" data-inc="' + id + '" aria-label="زيد ' + esc(i.ar) + '">+</button></span></div>'; }).join("");
     $("sCount").textContent = t.c + " قطعة"; $("sSub").innerHTML = money(t.t); $("sTot").innerHTML = money(t.t); $("oCode").textContent = "ORDER #" + code; link();
   }
   $("cl").addEventListener("click", function (e) {
-    var i = e.target.closest("[data-inc]"), d = e.target.closest("[data-dec]");
+    var i = e.target.closest("[data-inc]"), d = e.target.closest("[data-dec]"), x = e.target.closest("[data-swap]");
+    if (x) swapOne(x.dataset.swap, x.dataset.to);
     if (i) cart.set(i.dataset.inc, cart.get(i.dataset.inc) + 1);
     if (d) { var id = d.dataset.dec, q = cart.get(id) - 1; if (q > 0) cart.set(id, q); else cart.delete(id); }
-    if (i || d) { save(); badge(false); renderCart(); quick(); }
+    if (i || d || x) { save(); badge(false); renderCart(); quick(); }
   });
   $("clearBtn").onclick = function () { cart.clear(); code = ""; save(); badge(false); renderCart(); quick(); };
 
   var isDel = function () { return $("tDel").checked; };
   function message() {
     var m = ["هلا 2 Guys، طلب جديد #" + code, ""]
-      .concat([...cart].map(function (r) { return "• " + r[1] + " × " + ITEMS[r[0]].ar + " — " + fmt(r[1] * ITEMS[r[0]].p); }))
+      .concat([...cart].map(function (r) { return "• " + r[1] + " × " + ITEMS[r[0]].ar + (ITEMS[r[0]].base ? " (لحم زيادة " + DB.size + ")" : "") + " — " + fmt(r[1] * ITEMS[r[0]].p); }))
       .concat(["", "المجموع: " + fmt(totals().t) + " " + S.curLabel + " (بدون التوصيل)", "النوع: " + (isDel() ? "توصيل" : "استلام"), "الاسم: " + $("fName").value.trim()]);
     if (isDel()) m.push("العنوان: " + $("fAddr").value.trim());
     var n = $("fNote").value.trim(); if (n) m.push("ملاحظات: " + n);
@@ -312,7 +341,7 @@
   function toast(s) { var t = $("toast"); t.textContent = s; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove("on"); }, 1700); }
   var HOME_TITLE = document.title;
   function route() {
-    var h = decodeURIComponent(location.hash.slice(1)), view = h === "cart" ? "cart" : ITEMS[h] ? "item" : "home";
+    var h = decodeURIComponent(location.hash.slice(1)), view = h === "cart" ? "cart" : CAT[h] ? "item" : "home";
     ["home", "item", "cart"].forEach(function (v) { $("v-" + v).hidden = v !== view; });
     $("navHome").setAttribute("aria-current", view === "home");
     if (view === "item") showItem(h); else document.title = HOME_TITLE;
