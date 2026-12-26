@@ -39,6 +39,15 @@ window.OFFERS = {
   ]
 };
 
+/* Double meat: button on the item page and in the cart for the items listed below.
+   p is added to the item's price (per burger). on:false hides it everywhere. */
+window.DOUBLE = {
+  on: true,
+  items: ["b1", "b2"],
+  ar: "دبل لحم", en: "Double meat", size: "150 غم",
+  p: 4000
+};
+
 /* Images live in assets/img/menu/<id>.webp (large, spins on item page)
    and <id>-t.webp (360px thumbnail). Keep the id when replacing a photo.
    d: short description (optional — leave "" to hide it). */

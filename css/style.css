@@ -123,6 +123,23 @@ a{color:inherit}
 .both:hover{border-color:var(--cream)}
 .both b{color:var(--coral)}
 
+/* double meat: item page toggle + cart chip */
+.dbl{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:14px;padding:12px 14px;border:1.5px solid var(--line);border-radius:18px;background:var(--green-deep);text-align:start;transition:border-color .2s,background .2s}
+.dbl:hover{border-color:var(--cream)}
+.dbl .ck{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--coral);color:var(--coral);font-size:18px;font-weight:700;line-height:1}
+.dbl .ck::before{content:"+"}
+.dbl .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.dbl b{font-size:16px;font-weight:600;line-height:1.3}
+.dbl small{font-size:12px;color:var(--dim)}
+.dbl .num small{font-size:.7em;color:inherit}
+.dbl[aria-pressed="true"]{border-color:var(--coral);background:rgba(230,98,77,.16)}
+.dbl[aria-pressed="true"] .ck{background:var(--coral);color:#fff;font-size:14px}
+.dbl[aria-pressed="true"] .ck::before{content:"✓"}
+.x2{display:table;white-space:nowrap;margin-top:6px;border:1px solid var(--coral);background:transparent;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600}
+.ci .x2 .num{font-size:12px;color:inherit}
+.x2:hover{background:rgba(230,98,77,.18)}
+.x2.off{border-color:var(--line);color:var(--dim);font-weight:500}
+
 /* cart */
 .cart-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
 .cart-h{font-size:36px;font-weight:700;margin:0;letter-spacing:-.02em}
