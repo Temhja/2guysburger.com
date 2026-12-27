@@ -1,6 +1,7 @@
 /* Meta Pixel loader + a safe track() helper.
    Fires: PageView (load), ViewContent (item page), AddToCart, InitiateCheckout (cart opened),
-   Lead + Contact + custom WhatsAppOrder (order sent to WhatsApp). */
+   Lead + Contact + custom WhatsAppOrder (order sent to WhatsApp),
+   Contact + custom PhoneCall / WhatsAppClick (call and WhatsApp buttons, with placement). */
 (function () {
   var id = window.SITE && String(window.SITE.metaPixelId || "").trim();
   window.track = function () {};

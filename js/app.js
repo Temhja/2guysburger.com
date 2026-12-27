@@ -72,11 +72,24 @@
     S.phones.map(function (p) { return '<a href="tel:' + p + '">' + p + "</a>"; }).join("") +
     '<a href="https://www.instagram.com/' + S.instagram + '/" target="_blank" rel="noopener">@' + S.instagram + "</a>";
 
-  /* phone and Instagram taps anywhere on the page: phone orders count as Contact */
+  /* call + WhatsApp buttons: every .reach block on the page (data-only="call" leaves WhatsApp out) */
+  var callIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16.5v3a2 2 0 0 1-2.2 2A18 18 0 0 1 2.5 5.2 2 2 0 0 1 4.5 3h3a1.5 1.5 0 0 1 1.5 1.3c.1.9.3 1.8.6 2.6a1.5 1.5 0 0 1-.3 1.6L8 9.8a14 14 0 0 0 6.2 6.2l1.3-1.3a1.5 1.5 0 0 1 1.6-.3c.8.3 1.7.5 2.6.6A1.5 1.5 0 0 1 21 16.5Z"/></svg>';
+  var waIcon = $("navWa").innerHTML;
+  function reach(el) {
+    el.innerHTML = '<a class="call" href="tel:' + (S.callPhone || S.phones[0]) + '">' + callIcon + "اتصل بينا</a>" +
+      (el.dataset.only === "call" ? "" : '<a class="wa" data-wa href="https://wa.me/' + S.whatsapp + '" target="_blank" rel="noopener">' + waIcon + "واتساب</a>");
+  }
+
+  /* phone, WhatsApp and Instagram taps anywhere on the page. A direct WhatsApp tap is Contact, never Lead:
+     Lead stays reserved for a full order sent from the cart. */
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
-    var h = a.getAttribute("href");
-    if (h.indexOf("tel:") === 0) { T("Contact", { method: "phone" }); T("PhoneCall", { number: h.slice(4) }, true); }
+    var h = a.getAttribute("href"), from = a.closest("[data-place]"), place = from ? from.dataset.place : "footer";
+    if (h.indexOf("tel:") === 0) { T("Contact", { method: "phone", placement: place }); T("PhoneCall", { number: h.slice(4), placement: place }, true); }
+    else if (a.hasAttribute("data-wa")) {
+      a.href = "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(directMessage());
+      T("Contact", { method: "whatsapp", placement: place }); T("WhatsAppClick", { placement: place }, true);
+    }
     else if (h.indexOf("instagram.com") > -1) T("InstagramClick", {}, true);
   });
 
@@ -110,6 +123,13 @@
           "</div>";
       }).join("") + "</div></section>";
   }).join("");
+
+  /* ask strip halfway down the menu */
+  var ask = document.createElement("div"); ask.className = "ask";
+  ask.innerHTML = '<h2>تريد تطلب مباشرة؟</h2><p>دزلنا رسالة أو اتصل بينا.</p><div class="reach" data-place="middle"></div>';
+  var cats = document.querySelectorAll("#menu .cat"); if (cats.length > 2) cats[1].insertAdjacentElement("afterend", ask);
+  $("navWa").href = "https://wa.me/" + S.whatsapp;
+  document.querySelectorAll(".reach").forEach(reach);
 
   $("pills").addEventListener("click", function (e) { var b = e.target.closest("[data-to]"); if (b) $("cat-" + b.dataset.to).scrollIntoView({ behavior: "smooth" }); });
   if ("IntersectionObserver" in window) {
@@ -190,9 +210,19 @@
   $("clearBtn").onclick = function () { cart.clear(); code = ""; save(); badge(false); renderCart(); quick(); };
 
   var isDel = function () { return $("tDel").checked; };
+  function orderLine(id, q) { return "• " + q + " × " + ITEMS[id].ar + (ITEMS[id].base ? " (لحم زيادة " + DB.size + ")" : "") + " — " + fmt(q * ITEMS[id].p); }
+  /* direct WhatsApp buttons: greeting + the cart, plus the item being viewed if it isn't in the cart yet */
+  function directMessage() {
+    var rows = [...cart], id = !$("v-item").hidden && picked(curId);
+    if (id && !cart.has(id)) rows.push([id, qty]);
+    var m = ["هلا 2 Guys، أريد أطلب" + (rows.length ? ":" : "")];
+    if (rows.length) m.push.apply(m, rows.map(function (r) { return orderLine(r[0], r[1]); }).concat(["", "المجموع: " + fmt(rows.reduce(function (t, r) { return t + r[1] * ITEMS[r[0]].p; }, 0)) + " " + S.curLabel + " (بدون التوصيل)"]));
+    var s = sourceLine(); if (s) m.push("", s);
+    return m.join("\n");
+  }
   function message() {
     var m = ["هلا 2 Guys، طلب جديد #" + code, ""]
-      .concat([...cart].map(function (r) { return "• " + r[1] + " × " + ITEMS[r[0]].ar + (ITEMS[r[0]].base ? " (لحم زيادة " + DB.size + ")" : "") + " — " + fmt(r[1] * ITEMS[r[0]].p); }))
+      .concat([...cart].map(function (r) { return orderLine(r[0], r[1]); }))
       .concat(["", "المجموع: " + fmt(totals().t) + " " + S.curLabel + " (بدون التوصيل)", "النوع: " + (isDel() ? "توصيل" : "استلام"), "الاسم: " + $("fName").value.trim()]);
     if (isDel()) m.push("العنوان: " + $("fAddr").value.trim());
     var n = $("fNote").value.trim(); if (n) m.push("ملاحظات: " + n);
@@ -344,6 +374,7 @@
     var h = decodeURIComponent(location.hash.slice(1)), view = h === "cart" ? "cart" : CAT[h] ? "item" : "home";
     ["home", "item", "cart"].forEach(function (v) { $("v-" + v).hidden = v !== view; });
     $("navHome").setAttribute("aria-current", view === "home");
+    $("navWa").hidden = view === "cart";   // the cart has its own WhatsApp button that sends the full order
     if (view === "item") showItem(h); else document.title = HOME_TITLE;
     if (view === "cart") { renderCart(); if (cart.size && !checkoutTracked) { checkoutTracked = true; T("InitiateCheckout", cartPayload()); } }
     else checkoutTracked = false;

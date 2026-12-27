@@ -1,6 +1,6 @@
 # 2guysburger.com
 
-Online menu for **2 Guys Burger** (ساحة الواثق، بغداد). Customers build an order and send it straight to the restaurant's WhatsApp. Built by HUS Office.
+Online menu for **2 Guys Burger** (الكرادة، ساحة الواثق، بغداد). Customers build an order and send it straight to the restaurant's WhatsApp. Built by HUS Office.
 
 Plain HTML/CSS/JS, no build step. Hosted on GitHub Pages.
 
@@ -31,6 +31,7 @@ robots.txt, sitemap.xml, site.webmanifest
 | Double meat price, size or on/off | `DOUBLE` → `p` (IQD added per burger) / `size` / `on` |
 | Add Pepsi | uncomment the `d2` line in `MENU` and add `assets/img/menu/d2.webp` + `d2-t.webp` |
 | Change the WhatsApp that receives orders | `whatsapp` (format `9647XXXXXXXXX`, no +, no leading 0) |
+| Change the number the call buttons dial | `callPhone` (local format, `07XXXXXXXXX`) |
 | Meta Pixel (on: `1843019853632410`, "2 Guys Burger - Online Menu") | `metaPixelId` — set to `""` to turn off |
 | Turn on Google Analytics (visitor count) | `ga4Id: "G-XXXXXXXXXX"` |
 | Remove the "SOFT OPENING" badge | `badge: ""` |
@@ -47,8 +48,11 @@ Photos must be **top-down (90°), square, transparent background, dish centred**
 | AddToCart | item added |
 | InitiateCheckout | cart opened |
 | Lead + Contact + custom `WhatsAppOrder` | customer taps "دز الطلب على الواتساب" |
-| Contact + custom `PhoneCall` | customer taps a phone number |
+| Contact + custom `PhoneCall` | customer taps a call button or a phone number |
+| Contact + custom `WhatsAppClick` | customer taps a direct WhatsApp button (not a full order, so no Lead) |
 | custom `InstagramClick` | customer taps the Instagram link |
+
+`PhoneCall` and `WhatsAppClick` carry `placement`: `top`, `middle`, `end`, `item`, `cart`, `nav`, `footer`. GA4 gets them as `phone_call_click` / `whatsapp_click`; Clarity gets the events plus the `contact_from` tag.
 
 Automatic advanced matching is on in Events Manager (the name field on the order form feeds it).
 

@@ -21,6 +21,7 @@
     try {
       clarity("event", event);
       if (event === "WhatsAppOrder" || event === "Lead") { clarity("set", "ordered", "yes"); clarity("upgrade", "order"); }
+      if (p && p.placement) clarity("set", "contact_from", p.placement);
       if (p && p.value) clarity("set", "last_value_iqd", String(p.value));
     } catch (e) {}
   };

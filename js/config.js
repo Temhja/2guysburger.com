@@ -9,7 +9,8 @@ window.SITE = {
   // WhatsApp that receives orders: international format, no +, no spaces, no leading 0
   // 07762272227  ->  9647762272227
   whatsapp: "9647762272227",
-  phones: ["07762272227", "07812228228"],
+  phones: ["07762272227", "07812228228"],   // shown in the footer
+  callPhone: "07762272227",                 // number the "اتصل بينا" buttons dial
   instagram: "2guys.burger",
 
   currency: "IQD",      // sent to Meta Pixel
