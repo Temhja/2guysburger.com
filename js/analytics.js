@@ -1,5 +1,6 @@
 /* Google Analytics 4 — visitors, sources (UTM / QR / ads), item views and the WhatsApp funnel.
    Turned on by SITE.ga4Id in config.js. Mirrors the Meta Pixel events from app.js:
+   PhoneCall → phone_call_click · WhatsAppClick → whatsapp_click (both with placement)
    ViewContent → view_item · AddToCart → add_to_cart · InitiateCheckout → begin_checkout · Lead → generate_lead */
 (function () {
   var id = window.SITE && String(window.SITE.ga4Id || "").trim();
@@ -21,7 +22,9 @@
   });
 
   var MAP = { ViewContent: "view_item", AddToCart: "add_to_cart", InitiateCheckout: "begin_checkout", Lead: "generate_lead" };
+  var TAPS = { PhoneCall: "phone_call_click", WhatsAppClick: "whatsapp_click" };
   window.gaTrack = function (ev, p) {
+    if (TAPS[ev]) { try { gtag("event", TAPS[ev], p || {}); } catch (e) {} return; }
     var name = MAP[ev]; if (!name) return;
     p = p || {};
     var items = (p.contents || (p.content_ids || []).map(function (i) { return { id: i, quantity: 1 }; })).map(function (c) {
