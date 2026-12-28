@@ -12,8 +12,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="../interactive/builder.css">
+<link rel="stylesheet" href="../interactive/guys.css">
 </head>
 <body data-trial="1">
+<button type="button" class="intro" id="intro" aria-label="ابدي">
+  <span class="pic"><span id="scene"></span><img src="../assets/img/layers/t-closed.webp" alt="" width="553" height="430"></span>
+  <b>كلشي عدنا اثنين.</b><small>ركّب برگرك مثل ما تحب</small>
+</button>
 <div class="app">
   <header>
     <img class="logo" src="../assets/brand/logo-wordmark.png" alt="2 Guys Burger" width="340" height="175">
@@ -30,9 +35,8 @@
       <svg class="wires" id="wires" aria-hidden="true"></svg>
       <div class="stack" id="stack" aria-hidden="true"></div>
       <div class="tags" id="tags" role="group" aria-label="مكونات البرگر"></div>
-      <button type="button" class="fold" id="fold"></button>
     </div>
-    <p class="hint" id="hint" role="status"></p>
+    <div class="say"><span class="peek" id="peek"></span><p class="hint" id="hint" role="status"></p><button type="button" class="fold" id="fold"></button></div>
     <button type="button" class="dbl" id="dbl" aria-pressed="false"></button>
   </section>
 
@@ -63,12 +67,14 @@
 </div>
 
 <div class="bar">
+  <span class="ready" id="ready" hidden></span>
   <div class="sum"><small>المجموع</small><b><span id="tot">0</span> <i id="cur"></i></b></div>
   <button type="button" class="go" id="go"></button>
   <a class="go wa" id="wa" href="#" target="_blank" rel="noopener" hidden>دز الطلب على الواتساب</a>
 </div>
 
 <script src="../js/config.js"></script>
+<script src="../interactive/guys.js"></script>
 <script src="../interactive/builder.js"></script>
 </body>
 </html>

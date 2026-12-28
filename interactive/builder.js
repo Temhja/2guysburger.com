@@ -126,7 +126,7 @@
     var b = B(), no = without(b);
     $("types").innerHTML = BURGERS.map(function (x) { return '<button type="button" role="radio" data-t="' + x.id + '" aria-checked="' + (x.id === b.id) + '">' + x.ar + "<small>" + fmt(x.p) + " " + S.curLabel + "</small></button>"; }).join("");
     [].forEach.call($("tags").children, function (t) { t.setAttribute("aria-pressed", b.off.indexOf(t.dataset.k) < 0); });
-    $("fold").textContent = open ? "سدّ البرگر" : "افتح البرگر";
+    $("fold").textContent = open ? "سدّه" : "افتحه"; $("fold").setAttribute("aria-label", open ? "سدّ البرگر" : "افتح البرگر");
     hint(no.length ? "بدون " + no.join("، ") : "اضغط على أي مكوّن حتى تشيله");
     $("dbl").hidden = !DB || DB.items.indexOf(b.id) < 0;
     if (DB) { $("dbl").setAttribute("aria-pressed", b.x2); $("dbl").innerHTML = "<span><b>" + (b.x2 ? DB.ar + " انضاف" : DB.ar) + "</b><small>قطعة لحم زيادة " + DB.size + '</small></span><span class="p"><bdi dir="ltr">+' + fmt(DB.p) + "</bdi> " + S.curLabel + "</span>"; }
@@ -138,7 +138,7 @@
   $("types").onkeydown = function (e) { if (/^Arrow/.test(e.key)) { e.preventDefault(); setType(other(B().id)); $("types").querySelector("[aria-checked=true]").focus(); } };
   $("tags").onclick = function (e) { var t = e.target.closest("[data-k]"); if (t) { open = 1; flip(t.dataset.k); } };
   $("fold").onclick = function () { open = open ? 0 : 1; burgerUI(); run(); };
-  $("dbl").onclick = function () { var b = B(); b.x2 = !b.x2; burgerUI(); run(); };
+  $("dbl").onclick = function () { var b = B(); b.x2 = !b.x2; burgerUI(); run(); if (b.x2) { hint("هيچ الشغل!"); Guys.cheer($("peek")); } };
   var other = function (id) { var x = BURGERS.filter(function (b) { return b.id !== id; })[0]; return x ? x.id : id; };
 
   /* tap a layer to take it off, swipe sideways for the other burger */
@@ -166,7 +166,8 @@
     list.forEach(function (b, i) {
       h += '<span style="--x:' + (n > 1 ? (i ? 57 : 43) : 50) + "%;--y:" + (n > 1 ? (i ? 67 : 33) : 50) + "%;--s:" + (n > 1 ? 32 : 40) + '%"' + (added === "all" ? ' class="in"' : "") + '><img src="' + pic(b.id) + '" alt="">' + (b.q > 1 ? "<em>×" + b.q + "</em>" : "") + "</span>";
     });
-    SIDES.forEach(function (s, i) { var q = st.sides[s.id]; if (!q) return; var p = SPOT[i % SPOT.length];
+    SIDES.forEach(function (s, i) { var q = st.sides[s.id], p = SPOT[i % SPOT.length];
+      if (!q) { h += '<span style="--x:' + p[0] + "%;--y:" + p[1] + '%;--s:20%">' + Guys.food(s.id) + "</span>"; return; }
       h += '<span style="--x:' + p[0] + "%;--y:" + p[1] + '%;--s:22%"' + (added === s.id || added === "all" ? ' class="in"' : "") + '><img src="' + pic(s.id, 1) + '" alt="">' + (q > 1 ? "<em>×" + q + "</em>" : "") + "</span>"; });
     $("tray").innerHTML = h;
   }
@@ -207,6 +208,9 @@
   function formUI() {
     $("addrWrap").hidden = $("delRow").hidden = !del();
     $("delTxt").textContent = freeHere() ? "مجاني" : FD && !$("fAddr").value.trim() ? "مجاني لل" + FD.area.replace(/^ال/, "") + "، والباقي حسب المنطقة" : "يحدده الكاشير حسب منطقتك";
+    var ok = step === "order" && !!$("fName").value.trim() && (!del() || !!$("fAddr").value.trim());
+    if (ok && $("ready").hidden) setTimeout(function () { var w = $("wa").getBoundingClientRect(); Guys.look(w.left + w.width / 2, w.bottom); Guys.cheer($("ready")); }, 400);
+    $("ready").hidden = !ok;
     $("wa").href = "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(message());
   }
   function message() {
@@ -235,7 +239,7 @@
   function route(force) {
     var s = typeof force === "string" ? force : location.hash.slice(1); if (STEPS.indexOf(s) < 0) s = "burger"; step = s;
     STEPS.forEach(function (v) { $("v-" + v).hidden = v !== s; var b = document.querySelector('[data-step="' + v + '"]'); if (v === s) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
-    $("go").hidden = s === "order"; $("wa").hidden = s !== "order"; goLabel();
+    $("ready").hidden = true; $("go").hidden = s === "order"; $("wa").hidden = s !== "order"; goLabel();
     if (s === "burger") makeStack(true);
     if (s === "sides") { tiles(); tray("all"); money(); }
     if (s === "order") lines();
@@ -252,7 +256,21 @@
 
   $("cur").textContent = S.curLabel; $("trial").hidden = !TRIAL;
   $("fName").value = st.f.n || ""; $("fAddr").value = st.f.a || ""; $("fNote").value = st.f.t || ""; if (st.f.p) $("tPick").checked = true;
-  route();
+  $("peek").innerHTML = Guys.head("a") + Guys.head("b"); $("ready").innerHTML = Guys.head("a");
+
+  /* opening: once per visit, about 3 seconds, any tap skips it */
+  var seen = false; try { seen = sessionStorage.getItem("2g_intro") === "1"; sessionStorage.setItem("2g_intro", "1"); } catch (e) {}
+  if (seen || still) { $("intro").remove(); route(); }
+  else {
+    $("scene").innerHTML = Guys.scene();
+    var gone = false, leave = function () { if (gone) return; gone = true; $("intro").classList.add("out"); route(); setTimeout(function () { $("intro").remove(); }, 400); };
+    setTimeout(function () { if (gone) return; var p = $("intro").querySelector("img").getBoundingClientRect(); Guys.look(p.left + p.width / 2, p.bottom); }, 1500);
+    $("intro").onclick = leave; setTimeout(leave, 3400);
+  }
+
+  /* nobody tapped for a while: the guys jump and point out the double */
+  var idle, rest = function () { clearTimeout(idle); idle = setTimeout(function () { if (step !== "burger" || !gone && !seen || B().x2 || $("dbl").hidden) return; var d = $("dbl").getBoundingClientRect(); hint("جوعان؟ جرّب الدبل"); Guys.look(d.left + d.width / 2, d.bottom + 60); Guys.cheer($("peek")); }, 9000); };
+  window.addEventListener("pointerdown", rest); rest();
   /* the other burger's pictures, ready before the first switch */
   window.addEventListener("load", function () { Object.keys(RECIPE).forEach(function (id) { RECIPE[id].forEach(function (l) { [l.img, l.alt].forEach(function (n) { if (n) new Image().src = layer(n); }); }); }); });
 })();
