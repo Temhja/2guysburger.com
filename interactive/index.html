@@ -1,93 +1,14 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-root="../">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ركّب برگرك | 2 Guys Burger</title>
-<meta name="claude:search" content="Interactive burger menu for 2 Guys Burger in Baghdad, in Iraqi Arabic. The customer builds a truffle or classic burger layer by layer, adds wings, fries, sweets or a drink to a tray, and sends the order on WhatsApp. Dark green page with photo cut-outs of each burger layer. Burger builder, online ordering.">
-<!-- Second menu page, opened from ads or a shared link. Hidden from search so it does not compete with the main menu. -->
-<meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#193F32">
-<meta name="format-detection" content="telephone=no">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="2 Guys Burger">
-<meta property="og:url" content="https://2guysburger.com/interactive/">
-<meta property="og:title" content="ركّب برگرك | 2 Guys Burger">
-<meta property="og:description" content="اختار ترافل لو كلاسيك، شيل وزيد مثل ما تحب، ودز طلبك على الواتساب.">
-<meta property="og:image" content="https://2guysburger.com/assets/img/og-image.jpg">
-<link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="../interactive/builder.css">
-<link rel="stylesheet" href="../interactive/guys.css">
-<script src="../js/config.js"></script>
-<script src="../js/pixel.js"></script>
-<script src="../js/analytics.js"></script>
-<script src="../js/clarity.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 Guys Burger</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://2guysburger.com/">
+<!-- The burger builder is now part of the main menu. Old links land on it, with their UTMs. -->
+<script>location.replace("../" + location.search + "#b1");</script>
+<meta http-equiv="refresh" content="2;url=../#b1">
 </head>
-<body>
-<button type="button" class="intro" id="intro" aria-label="ابدي">
-  <span class="pic"><span id="scene"></span><img src="../assets/img/layers/t-closed.webp" alt="" width="553" height="430"></span>
-  <b>كلشي عدنا اثنين.</b><small>ركّب برگرك مثل ما تحب</small>
-</button>
-<div class="app">
-  <header>
-    <a href="../" aria-label="المنيو الكامل"><img class="logo" src="../assets/brand/logo-wordmark.png" alt="2 Guys Burger" width="340" height="175"></a>
-    <nav aria-label="خطوات الطلب">
-      <button type="button" data-step="burger">البرگر</button>
-      <button type="button" data-step="sides">وياه</button>
-      <button type="button" data-step="order">طلبك</button>
-    </nav>
-  </header>
-
-  <section id="v-burger">
-    <div class="types" id="types" role="radiogroup" aria-label="نوع البرگر"></div>
-    <div class="stage" id="stage">
-      <svg class="wires" id="wires" aria-hidden="true"></svg>
-      <div class="stack" id="stack" aria-hidden="true"></div>
-      <div class="tags" id="tags" role="group" aria-label="مكونات البرگر"></div>
-    </div>
-    <div class="say"><span class="peek" id="peek"></span><p class="hint" id="hint" role="status"></p><button type="button" class="fold" id="fold"></button></div>
-    <button type="button" class="dbl" id="dbl" aria-pressed="false"></button>
-  </section>
-
-  <section id="v-sides" hidden>
-    <h1>تريد وياه شي؟</h1>
-    <div class="tray" id="tray" aria-hidden="true"></div>
-    <div class="tiles" id="tiles"></div>
-  </section>
-
-  <section id="v-order" hidden>
-    <h1>طلبك</h1>
-    <div id="lines"></div>
-    <button type="button" class="more" id="more"></button>
-    <form id="form" novalidate>
-      <div class="seg" role="radiogroup" aria-label="نوع الطلب">
-        <input type="radio" name="type" id="tDel" checked><label for="tDel">توصيل</label>
-        <input type="radio" name="type" id="tPick"><label for="tPick">استلام</label>
-      </div>
-      <label for="fName">اسمك<input id="fName" autocomplete="name" enterkeyhint="next" placeholder="مثلاً: علي"></label>
-      <label for="fAddr" id="addrWrap">العنوان (المنطقة + أقرب نقطة دالة)<input id="fAddr" autocomplete="street-address" enterkeyhint="next" placeholder="المنصور · قرب جامع الرحمن"></label>
-      <label for="fNote">ملاحظات<textarea id="fNote" rows="2" placeholder="صوص زيادة…"></textarea></label>
-    </form>
-    <p class="row" id="delRow"><span>التوصيل</span><b id="delTxt"></b></p>
-    <p class="err" id="err" role="alert" hidden></p>
-    <p class="trial" id="trial" hidden>نسخة تجريبية: الرسالة تنفتح بالواتساب ومكتوب بيها «تجربة»، وما توصل للمطعم إلا إذا دزيتها.</p>
-    <button type="button" class="copy" id="copy">انسخ الطلب</button>
-    <a class="copy call" id="call" href="#"></a>
-  </section>
-</div>
-
-<div class="bar">
-  <span class="ready" id="ready" hidden></span>
-  <div class="sum"><small>المجموع</small><b><span id="tot">0</span> <i id="cur"></i></b></div>
-  <button type="button" class="go" id="go"></button>
-  <a class="go wa" id="wa" href="#" target="_blank" rel="noopener" hidden>دز الطلب على الواتساب</a>
-</div>
-
-<script src="../interactive/guys.js"></script>
-<script src="../interactive/builder.js"></script>
-</body>
+<body><a href="../#b1">2 Guys Burger</a></body>
 </html>
