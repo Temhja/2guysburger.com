@@ -1,6 +1,8 @@
-/* 2 Guys Burger: interactive menu (trial).
+/* 2 Guys Burger: interactive menu.
    Step 1 builds the burger layer by layer, step 2 fills the tray, step 3 sends the order on WhatsApp.
-   Names, prices, double meat and free delivery all come from js/config.js. */
+   Names, prices, double meat and free delivery all come from js/config.js.
+   Sends the same Pixel, GA4 and Clarity events as the main menu (js/app.js), marked menu: "interactive".
+   data-trial on <body> marks the WhatsApp message as a test. */
 (function () {
   "use strict";
   var S = window.SITE, ROOT = document.documentElement.dataset.root || "", TRIAL = !!document.body.dataset.trial;
@@ -45,10 +47,32 @@
   /* ---------- order ---------- */
   var fresh = function (id) { return { id: id, off: [], x2: false, q: 1 }; };
   var st = { burgers: [fresh(BURGERS[0].id)], cur: 0, sides: {}, f: {}, code: "" };
+  /* ad source: same key as the main menu, so it survives moving between the two */
+  var src = {};
+  try {
+    var qs = new URLSearchParams(location.search);
+    ["utm_source", "utm_campaign", "utm_content"].forEach(function (k) { if (qs.get(k)) src[k] = qs.get(k).slice(0, 60); });
+    if (qs.get("fbclid")) src.fbclid = 1;
+    if (Object.keys(src).length) sessionStorage.setItem("2g_src", JSON.stringify(src)); else src = JSON.parse(sessionStorage.getItem("2g_src") || "{}");
+  } catch (e) {}
+  function source() { var p = [src.utm_source, src.utm_campaign, src.utm_content].filter(Boolean); return "المصدر: المنيو التفاعلي" + (p.length ? " / " + p.join(" / ") : src.fbclid ? " / إعلان فيسبوك/انستغرام" : ""); }
+
+  /* tracking */
+  var T = function (ev, p, custom) { p = Object.assign({ menu: "interactive" }, p); if (window.track) track(ev, p, custom); if (window.gaTrack) gaTrack(ev, p); if (window.clTrack) clTrack(ev, p); };
+  try { if (typeof window.clarity === "function") clarity("set", "menu", "interactive"); } catch (e) {}
+  var once = {}, one = function (k, f) { if (!once[k]) { once[k] = 1; f(); } };
+  function tAdd(id, q, p) { T("AddToCart", { content_ids: [id], content_name: ITEMS[id].en, content_type: "product", contents: [{ id: id, quantity: q, item_price: p }], value: q * p, currency: S.currency }); }
+  function payload() {
+    var c = st.burgers.map(function (b) { return { id: b.id, quantity: b.q, item_price: price(b) }; }).concat(Object.keys(st.sides).map(function (k) { return { id: k, quantity: st.sides[k], item_price: ITEMS[k].p }; }));
+    return { content_ids: c.map(function (x) { return x.id; }).filter(function (x, i, a) { return a.indexOf(x) === i; }), content_type: "product", contents: c, num_items: c.reduce(function (t, x) { return t + x.quantity; }, 0), value: total(), currency: S.currency };
+  }
+
   try {
     var old = JSON.parse(localStorage.getItem("2g_build"));
     if (old && old.burgers.every(function (b) { return RECIPE[b.id] && b.off && b.q > 0; })) { st = Object.assign(st, old); if (!DB) st.burgers.forEach(function (b) { b.x2 = false; }); Object.keys(st.sides).forEach(function (k) { if (!ITEMS[k]) delete st.sides[k]; }); }
   } catch (e) {}
+  /* the last order was sent over 30 minutes ago: start a new one, keep the name and address */
+  if (st.sent && Date.now() - st.sent > 18e5) st = { burgers: [fresh(BURGERS[0].id)], cur: 0, sides: {}, f: st.f, code: "" };
   if (!st.burgers[st.cur]) st.cur = 0;
   var save = function () { try { localStorage.setItem("2g_build", JSON.stringify(st)); } catch (e) {} };
   var B = function () { return st.burgers[st.cur]; };
@@ -68,7 +92,8 @@
   /* ---------- step 1: the burger. Every layer is a spring that chases its place in the stack ---------- */
   var parts = [], open = 1, raf = 0, shade, W = 230, cx = 120, H = 400;
   function makeStack(intro) {
-    var b = B(); $("stack").innerHTML = '<div class="shade"></div>'; shade = $("stack").firstChild;
+    var b = B(), it = ITEMS[b.id]; one("v" + b.id, function () { T("ViewContent", { content_ids: [b.id], content_name: it.en, content_category: "Burgers", content_type: "product", value: it.p, currency: S.currency }); });
+    $("stack").innerHTML = '<div class="shade"></div>'; shade = $("stack").firstChild;
     parts = RECIPE[b.id].filter(function (l) { return !l.x2 || DB; }).map(function (l, i) {
       var e = new Image(); e.alt = ""; e.style.zIndex = i + 1; $("stack").appendChild(e);
       return { l: l, e: e, src: "", x: 0, y: intro ? -260 : 0, vx: 0, vy: 0, a: intro ? 0 : 1, wait: intro && !still ? i * 95 : 0, placed: !intro };
@@ -180,7 +205,7 @@
   function bump(id, d) { var q = Math.max(0, Math.min(20, (st.sides[id] || 0) + d)); if (q) st.sides[id] = q; else delete st.sides[id]; }
   /* the buttons are redrawn after each tap, so hand the focus to the matching new one */
   function refocus(box, sel, d) { var e = $(box).querySelector(sel + '[data-d="' + d + '"]') || $(box).querySelector(sel); if (e) e.focus({ preventScroll: true }); }
-  $("tiles").onclick = function (e) { var b = e.target.closest("[data-side]"); if (!b) return; var id = b.dataset.side, d = +b.dataset.d, had = st.sides[id]; bump(id, d); tiles(); tray(had ? "" : id); money(); goLabel(); refocus("tiles", '[data-side="' + id + '"]', d); };
+  $("tiles").onclick = function (e) { var b = e.target.closest("[data-side]"); if (!b) return; var id = b.dataset.side, d = +b.dataset.d, had = st.sides[id]; bump(id, d); if (d > 0 && st.sides[id] !== had) tAdd(id, 1, ITEMS[id].p); tiles(); tray(had ? "" : id); money(); goLabel(); refocus("tiles", '[data-side="' + id + '"]', d); };
 
   /* ---------- step 3: the order ---------- */
   function lines() {
@@ -221,6 +246,7 @@
     m.push("", "المجموع: " + fmt(total()) + " " + S.curLabel + (del() && !freeHere() ? " (بدون التوصيل)" : ""), "النوع: " + (del() ? "توصيل" + (freeHere() ? " (مجاني، " + FD.area + ")" : "") : "استلام"), "الاسم: " + $("fName").value.trim());
     if (del()) m.push("العنوان: " + $("fAddr").value.trim());
     var n = $("fNote").value.trim(); if (n) m.push("ملاحظات: " + n);
+    m.push("", source());
     return m.join("\n");
   }
   function missing() {
@@ -229,7 +255,13 @@
   }
   $("form").oninput = function () { st.f = { n: $("fName").value, a: $("fAddr").value, t: $("fNote").value, p: $("tPick").checked }; $("err").hidden = true; formUI(); save(); };
   $("form").onsubmit = function (e) { e.preventDefault(); };
-  $("wa").onclick = function (e) { if (missing()) e.preventDefault(); else formUI(); };
+  $("wa").onclick = function (e) {
+    if (missing()) { e.preventDefault(); return; }
+    formUI(); var p = payload(); p.order_type = del() ? "delivery" : "pickup";
+    T("Lead", p); T("Contact", { value: p.value, currency: S.currency }); T("WhatsAppOrder", p, true); st.sent = Date.now(); save();
+  };
+  $("call").textContent = "اتصل بينا " + (S.callPhone || S.phones[0]); $("call").href = "tel:" + (S.callPhone || S.phones[0]);
+  $("call").onclick = function () { T("Contact", { method: "phone", placement: "cart" }); T("PhoneCall", { number: S.callPhone || S.phones[0], placement: "cart" }, true); };
   $("copy").onclick = function () { if (missing()) return; var b = $("copy"), bad = function () { b.textContent = "ما انْسخ، جرّب مرة ثانية"; }; try { navigator.clipboard.writeText(message()).then(function () { b.textContent = "انْسخ الطلب ✓"; }, bad); } catch (e) { bad(); } };
 
   /* ---------- steps (#burger, #sides, #order, so the phone's back button works) ---------- */
@@ -242,7 +274,9 @@
     $("ready").hidden = true; $("go").hidden = s === "order"; $("wa").hidden = s !== "order"; goLabel();
     if (s === "burger") makeStack(true);
     if (s === "sides") { tiles(); tray("all"); money(); }
-    if (s === "order") lines();
+    /* past step 1, every burger not counted yet is an add to cart */
+    if (s !== "burger") st.burgers.forEach(function (b) { if (!b.t) { b.t = 1; tAdd(b.id, b.q, price(b)); } });
+    if (s === "order") { lines(); one("checkout", function () { T("InitiateCheckout", payload()); }); }
     window.scrollTo(0, 0);
   }
   $("go").onclick = function () {

@@ -5,23 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ركّب برگرك | 2 Guys Burger</title>
 <meta name="claude:search" content="Interactive burger menu for 2 Guys Burger in Baghdad, in Iraqi Arabic. The customer builds a truffle or classic burger layer by layer, adds wings, fries, sweets or a drink to a tray, and sends the order on WhatsApp. Dark green page with photo cut-outs of each burger layer. Burger builder, online ordering.">
-<!-- Trial page: not linked from the menu and hidden from search. No Pixel, GA4 or Clarity here, so tests never count as ad results. -->
+<!-- Second menu page, opened from ads or a shared link. Hidden from search so it does not compete with the main menu. -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#193F32">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="2 Guys Burger">
+<meta property="og:url" content="https://2guysburger.com/interactive/">
+<meta property="og:title" content="ركّب برگرك | 2 Guys Burger">
+<meta property="og:description" content="اختار ترافل لو كلاسيك، شيل وزيد مثل ما تحب، ودز طلبك على الواتساب.">
+<meta property="og:image" content="https://2guysburger.com/assets/img/og-image.jpg">
+<link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="../interactive/builder.css">
 <link rel="stylesheet" href="../interactive/guys.css">
+<script src="../js/config.js"></script>
+<script src="../js/pixel.js"></script>
+<script src="../js/analytics.js"></script>
+<script src="../js/clarity.js"></script>
 </head>
-<body data-trial="1">
+<body>
 <button type="button" class="intro" id="intro" aria-label="ابدي">
   <span class="pic"><span id="scene"></span><img src="../assets/img/layers/t-closed.webp" alt="" width="553" height="430"></span>
   <b>كلشي عدنا اثنين.</b><small>ركّب برگرك مثل ما تحب</small>
 </button>
 <div class="app">
   <header>
-    <img class="logo" src="../assets/brand/logo-wordmark.png" alt="2 Guys Burger" width="340" height="175">
+    <a href="../" aria-label="المنيو الكامل"><img class="logo" src="../assets/brand/logo-wordmark.png" alt="2 Guys Burger" width="340" height="175"></a>
     <nav aria-label="خطوات الطلب">
       <button type="button" data-step="burger">البرگر</button>
       <button type="button" data-step="sides">وياه</button>
@@ -63,6 +76,7 @@
     <p class="err" id="err" role="alert" hidden></p>
     <p class="trial" id="trial" hidden>نسخة تجريبية: الرسالة تنفتح بالواتساب ومكتوب بيها «تجربة»، وما توصل للمطعم إلا إذا دزيتها.</p>
     <button type="button" class="copy" id="copy">انسخ الطلب</button>
+    <a class="copy call" id="call" href="#"></a>
   </section>
 </div>
 
@@ -73,7 +87,6 @@
   <a class="go wa" id="wa" href="#" target="_blank" rel="noopener" hidden>دز الطلب على الواتساب</a>
 </div>
 
-<script src="../js/config.js"></script>
 <script src="../interactive/guys.js"></script>
 <script src="../interactive/builder.js"></script>
 </body>
