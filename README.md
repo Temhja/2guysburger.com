@@ -31,6 +31,7 @@ robots.txt, sitemap.xml, site.webmanifest
 |---|---|
 | Change a price or name | `MENU` → the item's `p` (price in IQD) / `ar` / `en` / `d` (description, optional) |
 | Double meat price, size or on/off | `DOUBLE` → `p` (IQD added per burger) / `size` / `on` |
+| Free delivery area, spellings or on/off | `FREE_DELIVERY` → `area` / `words` / `not` / `on` |
 | Add Pepsi | uncomment the `d2` line in `MENU` and add `assets/img/menu/d2.webp` + `d2-t.webp` |
 | Change the WhatsApp that receives orders | `whatsapp` (format `9647XXXXXXXXX`, no +, no leading 0) |
 | Change the number the call buttons dial | `callPhone` (local format, `07XXXXXXXXX`) |
