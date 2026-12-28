@@ -15,8 +15,22 @@
   if (DB) DB.items.forEach(function (id) {
     var b = ITEMS[id]; if (!b) return;
     b.dbl = id + "-x2";
-    ITEMS[b.dbl] = { id: b.dbl, base: id, ar: b.ar + " + " + DB.ar, en: b.en + " + " + DB.en.toLowerCase(), p: b.p + DB.p, thumb: img(id, 1) };
+    ITEMS[b.dbl] = { id: b.dbl, base: id, x2: true, ar: b.ar + " + " + DB.ar, en: b.en + " + " + DB.en.toLowerCase(), p: b.p + DB.p, thumb: img(id, 1) };
   });
+  /* a burger with ingredients taken off is its own line too: "<item>[-x2]~onion.cheese", same price */
+  var BLD = window.Builder;
+  function custom(id, x2, off) {
+    var from = x2 ? ITEMS[id].dbl : id, l = BLD && BLD.has(id) ? BLD.clean(id, off) : []; if (!from || !l.length) return from || id;
+    var key = from + "~" + l.join("."), i = ITEMS[from];
+    if (!ITEMS[key]) ITEMS[key] = { id: key, base: id, x2: x2, off: l, wo: BLD.names(id, l).join("، "), ar: i.ar, en: i.en, p: i.p, thumb: img(id, 1),
+      dbl: !x2 && ITEMS[id].dbl ? ITEMS[id].dbl + "~" + l.join(".") : "" };
+    return key;
+  }
+  function known(id) {
+    var m = /^([a-z]\d+)(-x2)?~([a-z.]+)$/.exec(id);
+    if (m && ITEMS[m[1]] && (!m[2] || ITEMS[m[1]].dbl)) { var k = custom(m[1], !!m[2], m[3].split(".")); return k === id; }
+    return !!(ITEMS[id] || offerItem(id));
+  }
   var baseId = function (id) { return ITEMS[id].base || id; };
 
   /* ---------- offers: cart ids look like o2-<classic>-<truffle>-<wing id> ---------- */
@@ -34,9 +48,9 @@
   }
 
   /* ---------- storage (cart survives a trip to WhatsApp) ---------- */
-  var cart = new Map(), curId = null, qty = 1, dbl = false, code = "", checkoutTracked = false;
+  var cart = new Map(), curId = null, qty = 1, dbl = false, off = [], editing = "", customised = false, code = "", checkoutTracked = false;
   function save() { try { localStorage.setItem("2g_cart", JSON.stringify([...cart])); } catch (e) {} }
-  try { JSON.parse(localStorage.getItem("2g_cart") || "[]").forEach(function (r) { if ((ITEMS[r[0]] || offerItem(r[0])) && r[1] > 0) cart.set(r[0], r[1]); }); } catch (e) {}
+  try { JSON.parse(localStorage.getItem("2g_cart") || "[]").forEach(function (r) { if (known(r[0]) && r[1] > 0) cart.set(r[0], r[1]); }); } catch (e) {}
 
   /* ---------- ad source (UTM / fbclid) → shown to the cashier in the order ---------- */
   var src = {};
@@ -133,6 +147,14 @@
       }).join("") + "</div></section>";
   }).join("");
 
+  /* the two guys invite the customer to build the burger */
+  var G = window.Guys, two = G ? '<span class="peek" aria-hidden="true">' + G.head("a") + G.head("b") + "</span>" : "";
+  if (BLD && BUR[0] && BLD.has(BUR[0].id)) {
+    var inv = document.createElement("a"); inv.className = "invite"; inv.href = "#" + BUR[0].id;
+    inv.innerHTML = two + "<span><b>ركّب برگرك مثل ما تحب</b><small>شيل اللي ما تريده، وضيف دبل لحم</small></span>";
+    $("cat-burger").appendChild(inv); $("peek").innerHTML = two.replace(/^<span[^>]*>|<\/span>$/g, "");
+  }
+
   /* ask strip halfway down the menu */
   var ask = document.createElement("div"); ask.className = "ask";
   ask.innerHTML = '<h2>تريد تطلب مباشرة؟</h2><p>دزلنا رسالة أو اتصل بينا.</p><div class="reach" data-place="middle"></div>';
@@ -150,30 +172,39 @@
     var q = e.target.closest("[data-quick]"); if (!q) return;
     e.preventDefault(); add(q.dataset.quick, 1); toast("انضاف " + ITEMS[q.dataset.quick].ar);
   });
-  function quick() { document.querySelectorAll("[data-quick]").forEach(function (b) { var id = b.dataset.quick, n = (cart.get(id) || 0) + (cart.get(ITEMS[id].dbl) || 0); b.classList.toggle("on", n > 0); b.innerHTML = n ? n : plusIcon; }); }
+  function quick() { document.querySelectorAll("[data-quick]").forEach(function (b) { var id = b.dataset.quick, n = 0; cart.forEach(function (q, k) { if (baseId(k) === id) n += q; }); b.classList.toggle("on", n > 0); b.innerHTML = n ? n : plusIcon; }); }
 
   /* ---------- item ---------- */
   function showItem(id) {
-    var it = ITEMS[id], c = CAT[id]; if (curId !== id) { qty = 1; dbl = false; } curId = id;
+    var it = ITEMS[id], c = CAT[id]; if (curId !== id) { qty = 1; dbl = false; off = []; }
+    var ed = editing && ITEMS[editing]; if (ed && ed.base === id || editing === id) { qty = cart.get(editing) || 1; dbl = !!ed.x2; off = ed.off || []; }
+    curId = id; customised = false;
+    var bld = !!BLD && BLD.has(id); $("build").hidden = !bld; $("spin").hidden = bld; $("v-item").classList.toggle("is-build", bld);
     $("crumb").textContent = c.en.toUpperCase() + " · " + it.no + " / " + String(c.items.length).padStart(2, "0");
-    $("stage").innerHTML = '<div class="enter"><img class="spin" src="' + img(id) + '" alt="' + esc(it.ar + " – " + it.en) + '" width="900" height="900"></div>';
+    if (!bld) $("stage").innerHTML = '<div class="enter"><img class="spin" src="' + img(id) + '" alt="' + esc(it.ar + " – " + it.en) + '" width="900" height="900"></div>';
     $("sw").innerHTML = c.items.map(function (x, k) { return (k ? "<i>لو</i>" : "") + '<button type="button" data-go="' + x.id + '" aria-current="' + (x.id === id) + '" aria-label="' + esc(x.ar) + '">' + x.no + "</button>"; }).join("");
     $("iName").textContent = it.ar; $("iEn").textContent = it.en; $("iDesc").textContent = it.d || ""; $("iDesc").hidden = !it.d;
     $("sw").hidden = c.items.length < 2;
     $("bothBtn").hidden = c.items.length !== 2;
     $("dblBtn").hidden = !it.dbl;
     if (it.dbl) { $("dblName").textContent = DB.ar; $("dblSize").textContent = "قطعة لحم زيادة " + DB.size; $("dblP").innerHTML = '<bdi dir="ltr">+' + fmt(DB.p) + "</bdi><small>" + S.curLabel + "</small>"; }
+    if (bld) BLD.show(id, off, dbl, {
+      off: function (l) { off = l; if (!customised) { customised = true; T("CustomizeBurger", { content_ids: [id], content_name: it.en }, true); } },
+      swipe: function () { var o = c.items.filter(function (x) { return x.id !== id; })[0]; if (o) location.replace("#" + o.id); },
+      patty: function () { $("dblBtn").onclick(); }
+    });
     qtyUI();
     document.title = it.ar + " · " + S.name;
     T("ViewContent", { content_ids: [id], content_name: it.en, content_category: c.en, content_type: "product", value: it.p, currency: S.currency });
   }
-  function picked(id) { return dbl && ITEMS[id].dbl || id; }
-  function qtyUI() { $("qVal").textContent = qty; $("iTot").innerHTML = money(qty * ITEMS[picked(curId)].p); $("dblBtn").setAttribute("aria-pressed", dbl); $("bothX").textContent = dbl ? " " + DB.ar : ""; }
-  $("dblBtn").onclick = function () { dbl = !dbl; qtyUI(); };
+  function picked(id) { return custom(id, dbl && !!ITEMS[id].dbl, id === curId ? off : []); }
+  function qtyUI() { $("qVal").textContent = qty; $("iTot").innerHTML = money(qty * ITEMS[picked(curId)].p); $("dblBtn").setAttribute("aria-pressed", dbl); $("bothX").textContent = dbl ? " " + DB.ar : ""; $("addBtn").textContent = editing ? "احفظ التعديل" : "ضيف للسلة"; if (editing) $("bothBtn").hidden = true; }
+  $("dblBtn").onclick = function () { dbl = !dbl; qtyUI(); if (!$("build").hidden) BLD.set(off, dbl); };
   $("sw").addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b && b.dataset.go !== curId) location.replace("#" + b.dataset.go); });
   $("qPlus").onclick = function () { qty = Math.min(20, qty + 1); qtyUI(); };
   $("qMinus").onclick = function () { qty = Math.max(1, qty - 1); qtyUI(); };
-  $("addBtn").onclick = function () { var id = picked(curId); add(id, qty); toast("انضاف " + qty + " × " + ITEMS[id].ar); };
+  $("addBtn").onclick = function () { var id = picked(curId);
+    if (editing) { replaceLine(editing, id, qty); save(); badge(true); quick(); location.hash = "cart"; return; } add(id, qty); toast("انضاف " + qty + " × " + ITEMS[id].ar); };
   $("bothBtn").onclick = function () { CAT[curId].items.forEach(function (x) { add(picked(x.id), qty); }); toast("انضاف الثنين" + (dbl ? " " + DB.ar : "") + " للسلة"); };
 
   /* ---------- cart ---------- */
@@ -189,11 +220,18 @@
   }
   /* cart line: add the extra meat to one burger, or take it off */
   function dblChip(i) {
-    if (i.dbl) return '<button type="button" class="x2" data-swap="' + i.id + '" data-to="' + i.dbl + '" aria-label="ضيف ' + esc(DB.ar) + " لـ" + esc(i.ar) + '">+ ' + DB.ar + ' <span class="num">' + fmt(DB.p) + "</span></button>";
-    if (i.base) return '<button type="button" class="x2 off" data-swap="' + i.id + '" data-to="' + i.base + '">شيل الدبل</button>';
+    if (i.x2 !== true && i.dbl) return '<button type="button" class="x2" data-swap="' + i.id + '" data-to="' + i.dbl + '" aria-label="ضيف ' + esc(DB.ar) + " لـ" + esc(i.ar) + '">+ ' + DB.ar + ' <span class="num">' + fmt(DB.p) + "</span></button>";
+    if (i.x2) return '<button type="button" class="x2 off" data-swap="' + i.id + '" data-to="' + custom(i.base, false, i.off || []) + '">شيل الدبل</button>';
     return "";
   }
+  /* edited burger: takes the place of the old line, or joins a line that is already the same */
+  function replaceLine(from, to, n) {
+    var next = new Map(), joined = from !== to && cart.has(to);
+    cart.forEach(function (q, id) { if (id === from) { if (!joined) next.set(to, n); } else next.set(id, joined && id === to ? q + n : q); });
+    cart = next;
+  }
   function swapOne(from, to) {
+    known(to);
     var next = new Map(), had = cart.has(to);
     cart.forEach(function (q, id) {
       if (id === from) { if (q > 1) next.set(id, q - 1); if (!had) next.set(to, 1); }
@@ -205,12 +243,28 @@
     var t = totals(); $("cartFull").hidden = !t.c; $("cartEmpty").hidden = !!t.c; if (!t.c) return;
     if (!code) code = "2G-" + String(Math.floor(1000 + Math.random() * 9000));
     $("cl").innerHTML = [...cart].map(function (r) { var id = r[0], q = r[1], i = ITEMS[id];
-      return '<div class="ci"><img src="' + (i.thumb || img(id, 1)) + '" alt="" width="60" height="60"><div><h3>' + i.ar + '</h3><span class="num">' + money(i.p * q) + "</span>" + dblChip(i) + "</div>" +
+      return '<div class="ci"><img src="' + (i.thumb || img(id, 1)) + '" alt="" width="60" height="60"><div><h3>' + i.ar + "</h3>" + (i.wo ? '<p class="no-x">بدون ' + i.wo + "</p>" : "") + '<span class="num">' + money(i.p * q) + '</span><div class="chips">' + dblChip(i) + (BLD && BLD.has(baseId(id)) ? '<button type="button" class="x2 off" data-edit="' + id + '">عدّل</button>' : "") + "</div></div>" +
         '<span class="step"><button type="button" data-dec="' + id + '" aria-label="نقّص ' + esc(i.ar) + '">−</button><span>' + q + '</span><button type="button" data-inc="' + id + '" aria-label="زيد ' + esc(i.ar) + '">+</button></span></div>'; }).join("");
-    $("sCount").textContent = t.c + " قطعة"; $("sSub").innerHTML = money(t.t); $("sTot").innerHTML = money(t.t); $("oCode").textContent = "ORDER #" + code; link();
+    $("sCount").textContent = t.c + " قطعة"; $("sSub").innerHTML = money(t.t); $("sTot").innerHTML = money(t.t); $("oCode").textContent = "ORDER #" + code; tray(); link();
   }
+
+  /* the tray: what is in the cart as photos, and what is not yet as moving sketches that can be tapped */
+  var SPOT = [[86, 19], [86, 81], [14, 50], [86, 50], [14, 19], [14, 81]], SIDES = [];
+  MENU.forEach(function (c) { if (c.id !== "burger") SIDES = SIDES.concat(c.items); });
+  function tray(added) {
+    if (!G) { $("tray").hidden = true; return; }
+    var spot = function (x, y, s, h, n, cls) { return '<span class="' + (cls || "") + '" style="--x:' + x + "%;--y:" + y + "%;--s:" + s + '%">' + h + (n > 1 ? "<em>×" + n + "</em>" : "") + "</span>"; };
+    var sum = {}, mid = []; cart.forEach(function (q, id) { var b = baseId(id); if (ITEMS[id].offer || BUR.indexOf(ITEMS[b]) > -1) { if (!sum[b]) mid.push(b); } sum[b] = (sum[b] || 0) + q; });
+    var h = mid.length ? mid.slice(0, 2).map(function (b, i) { var one = mid.length < 2; return spot(one ? 50 : i ? 58 : 42, one ? 50 : i ? 66 : 34, one ? 34 : 27, '<img src="' + (ITEMS[b].thumb || img(b, 1)) + '" alt="">', sum[b]); }).join("")
+      : spot(50, 50, 30, '<a href="#' + BUR[0].id + '" aria-label="ضيف برگر">' + G.food("burger") + "</a>");
+    SIDES.slice(0, SPOT.length).forEach(function (s, i) { var p = SPOT[i], q = sum[s.id];
+      h += q ? spot(p[0], p[1], 19, '<img src="' + img(s.id, 1) + '" alt="">', q, added === s.id ? "in" : "") : spot(p[0], p[1], 19, '<button type="button" data-tray="' + s.id + '" aria-label="ضيف ' + esc(s.ar) + '">' + G.food(s.id) + "<i>+</i></button>"); });
+    $("tray").innerHTML = h;
+  }
+  $("tray").addEventListener("click", function (e) { var b = e.target.closest("[data-tray]"); if (!b) return; var id = b.dataset.tray; add(id, 1); renderCart(); tray(id); toast("انضاف " + ITEMS[id].ar + " · " + fmt(ITEMS[id].p)); });
   $("cl").addEventListener("click", function (e) {
-    var i = e.target.closest("[data-inc]"), d = e.target.closest("[data-dec]"), x = e.target.closest("[data-swap]");
+    var i = e.target.closest("[data-inc]"), d = e.target.closest("[data-dec]"), x = e.target.closest("[data-swap]"), ed = e.target.closest("[data-edit]");
+    if (ed) { editing = ed.dataset.edit; curId = null; location.hash = baseId(editing); return; }
     if (x) swapOne(x.dataset.swap, x.dataset.to);
     if (i) cart.set(i.dataset.inc, cart.get(i.dataset.inc) + 1);
     if (d) { var id = d.dataset.dec, q = cart.get(id) - 1; if (q > 0) cart.set(id, q); else cart.delete(id); }
@@ -232,7 +286,7 @@
     $("sDel").hidden = !isDel(); $("sDelV").classList.toggle("fr", free);
     $("sDelV").textContent = free ? "مجاني" : FD && !typed ? "مجاني " + FD.to + "، والباقي حسب المنطقة" : "يحدده الكاشير حسب منطقتك";
   }
-  function orderLine(id, q) { return "• " + q + " × " + ITEMS[id].ar + (ITEMS[id].base ? " (لحم زيادة " + DB.size + ")" : "") + " — " + fmt(q * ITEMS[id].p); }
+  function orderLine(id, q) { return "• " + q + " × " + ITEMS[id].ar + (ITEMS[id].x2 ? " (لحم زيادة " + DB.size + ")" : "") + " — " + fmt(q * ITEMS[id].p) + (ITEMS[id].wo ? "\n   بدون: " + ITEMS[id].wo : ""); }
   /* direct WhatsApp buttons: greeting + the cart, plus the item being viewed if it isn't in the cart yet */
   function directMessage() {
     var rows = [...cart], id = !$("v-item").hidden && picked(curId);
@@ -251,7 +305,13 @@
     var s = sourceLine(); if (s) m.push("", s);
     return m.join("\n");
   }
-  function link() { delUI(); $("waBtn").href = "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(message()); }
+  /* one of the guys climbs on the WhatsApp button once the order can be sent */
+  if (G) $("ready").innerHTML = G.head("a");
+  function guide() {
+    var ok = !!G && !!cart.size && !$("v-cart").hidden && !validate(), was = !$("ready").hidden; $("ready").hidden = !ok; $("send").classList.toggle("up", ok);
+    if (ok && !was) setTimeout(function () { var w = $("waBtn").getBoundingClientRect(); G.look(w.left + w.width / 2, w.bottom); G.cheer($("ready")); }, 400);
+  }
+  function link() { delUI(); guide(); $("waBtn").href = "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(message()); }
   function validate() {
     if (!$("fName").value.trim()) return "اكتب اسمك حتى نعرف الطلب منو.";
     if (isDel() && !$("fAddr").value.trim()) return "اكتب المنطقة وأقرب نقطة دالة حتى يوصلك الدلفري.";
@@ -395,6 +455,7 @@
   function route() {
     var h = decodeURIComponent(location.hash.slice(1)), view = h === "cart" ? "cart" : CAT[h] ? "item" : "home";
     ["home", "item", "cart"].forEach(function (v) { $("v-" + v).hidden = v !== view; });
+    if (view !== "item") editing = "";
     $("navHome").setAttribute("aria-current", view === "home");
     $("navWa").hidden = view === "cart";   // the cart has its own WhatsApp button that sends the full order
     if (view === "item") showItem(h); else document.title = HOME_TITLE;
@@ -406,4 +467,6 @@
   $("navCart").onclick = function () { location.hash = "cart"; };
   window.addEventListener("hashchange", route);
   badge(false); quick(); route();
+  /* the first burger's layers, ready before the customer opens it */
+  if (BLD && BUR[0] && BLD.has(BUR[0].id)) window.addEventListener("load", function () { setTimeout(function () { BLD.load(BUR[0].id); }, 1200); });
 })();

@@ -120,7 +120,15 @@
       <span class="crumb" id="crumb"></span>
       <span style="width:44px"></span>
     </div>
-    <div class="stage"><span class="ring"></span><div class="ph" id="stage"></div></div>
+    <div class="stage" id="spin"><span class="ring"></span><div class="ph" id="stage"></div></div>
+    <div class="build" id="build" hidden>
+      <div class="layers" id="layers">
+        <svg class="wires" id="wires" aria-hidden="true"></svg>
+        <div class="stack" id="stack" aria-hidden="true"></div>
+        <div class="tags" id="tags" role="group" aria-label="مكونات البرگر"></div>
+      </div>
+      <div class="say"><span class="peek" id="peek"></span><p id="hint" role="status"></p><button type="button" class="ghost" id="fold"></button></div>
+    </div>
     <div class="sw" id="sw"></div>
     <div class="info">
       <h1 id="iName"></h1>
@@ -145,6 +153,7 @@
     </div>
     <div id="cartFull">
       <div class="cart-top"><h1 class="cart-h">سلتك</h1><button type="button" class="ghost" id="clearBtn">فرّغ السلة</button></div>
+      <div class="tray" id="tray" role="group" aria-label="ضيف وياه"></div>
       <div class="cl" id="cl"></div>
       <div class="sum">
         <div class="ln"><span id="sCount"></span><span class="num" id="sSub"></span></div>
@@ -161,7 +170,8 @@
         <label class="fl" for="fAddr" id="addrWrap">العنوان (المنطقة + أقرب نقطة دالة)<input id="fAddr" name="address" autocomplete="street-address" enterkeyhint="next" placeholder="المنصور · قرب جامع الرحمن"></label>
         <label class="fl" for="fNote">ملاحظات<textarea id="fNote" name="notes" placeholder="بدون بصل، صوص زيادة…"></textarea></label>
         <p class="err" id="err" role="alert" hidden></p>
-        <a class="wa" id="waBtn" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>دز الطلب على الواتساب</a>
+        <div class="send" id="send"><span class="ready" id="ready" hidden></span>
+        <a class="wa" id="waBtn" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>دز الطلب على الواتساب</a></div>
         <div class="alt"><span>إذا ما انفتح الواتساب، دز الطلب على: <code id="phoneTxt"></code></span><button type="button" class="ghost" id="copyBtn">انسخ الطلب</button></div>
       </form>
       <p class="or">تحب تطلب بالتلفون؟</p>
@@ -183,6 +193,8 @@
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="js/guys.js" defer></script>
+<script src="js/builder.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>

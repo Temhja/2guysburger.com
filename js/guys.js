@@ -1,8 +1,7 @@
 /* 2 Guys Burger: the two box-head guys as white line drawings that move like a hand-drawn cartoon.
    Each drawing is made three times with slightly different lines and the three are swapped 7 times a second.
-   No library and no picture files, so it can also be used on the main menu.
+   No library and no picture files.
      Guys.head("a" | "b")  one head (a: the smirk, b: the glasses), svg string
-     Guys.scene()          both guys at the table, for the opening
      Guys.food(id)         outline of a side dish for an empty spot on the tray
      Guys.look(x, y)       every pair of eyes on the page looks at this screen point
      Guys.cheer(el)        the heads inside el jump and smile */
@@ -12,7 +11,7 @@
   var shake = function (d, a) { return d.replace(/-?\d+(\.\d+)?/g, function (n) { return (+n + rnd() * a).toFixed(1); }); };
   /* list: [class, path] */
   function boil(list, amp) {
-    return [0, 1, 2].map(function (f) { return '<g class="fr f' + f + '">' + list.map(function (p) { return '<path class="' + p[0] + '" pathLength="1" d="' + shake(p[1], f ? amp : 0) + '"/>'; }).join("") + "</g>"; }).join("");
+    return [0, 1, 2].map(function (f) { return '<g class="bo f' + f + '">' + list.map(function (p) { return '<path class="' + p[0] + '" pathLength="1" d="' + shake(p[1], f ? amp : 0) + '"/>'; }).join("") + "</g>"; }).join("");
   }
   var BOX = [
     ["fill", "M16 18L70 15L85 28L85 84L30 86L16 71Z"],
@@ -26,19 +25,6 @@
   function inner(k, amp) { return boil(BOX.concat(FACE[k]), amp || 1.5) + '<g class="eyes">' + EYES[k].map(function (e) { return '<circle cx="' + e[0] + '" cy="' + e[1] + '" r="2.9"/>'; }).join("") + "</g>"; }
   function head(k) { return '<svg class="guy guy-' + k + '" viewBox="8 8 84 84" aria-hidden="true"><g' + (k === "b" ? ' transform="translate(100 0) scale(-1 1)" class="flip"' : "") + ">" + inner(k) + "</g></svg>"; }
 
-  var BODY = [
-    ["fill", "M88 176C50 184 14 204 4 246L6 300L74 306L112 296L150 232L142 176Z"],
-    ["", "M88 176C50 184 14 204 4 246L6 300"], ["", "M50 238C48 258 54 270 74 276"], ["", "M6 300C30 306 52 306 76 304"], ["", "M75 274L79 305"],
-    ["", "M79 276C86 266 106 265 112 276C118 288 113 302 101 304C92 305 83 305 80 303"], ["thin", "M97 268C103 275 103 284 98 290"], ["thin", "M107 271C111 278 111 286 107 292"],
-    ["", "M98 172L110 226L138 178"], ["", "M112 196L104 206L112 218L122 204Z"], ["thin", "M128 206C124 228 122 246 122 262"]
-  ];
-  var SPARK = [["bold", "M180 34L180 10"], ["bold", "M164 40L152 20"], ["bold", "M196 40L208 20"], ["bold", "M180 168L180 188"], ["bold", "M166 164L156 180"], ["bold", "M194 164L204 180"]];
-  function scene() {
-    var guy = function (k) { return '<g class="fig fig-' + k + '">' + boil(BODY, 2) + '<g class="nod"><g transform="translate(34 28) rotate(9 60 60) scale(1.5)">' + inner(k, 1.2) + "</g></g></g>"; };
-    return '<svg class="scene" viewBox="0 0 360 330" aria-hidden="true">' + guy("a") + '<g class="flip" transform="translate(360 0) scale(-1 1)">' + guy("b") + "</g>" +
-      boil([["", "M2 306C90 303 260 309 358 306"]], 2) + '<g class="spark">' + boil(SPARK, 3) + "</g></svg>";
-  }
-
   var FOOD = {
     w1: [["", "M20 66C14 48 30 30 48 34C62 37 66 50 58 60C50 72 34 80 20 66Z"], ["", "M58 58C66 62 74 62 80 56C88 60 88 70 80 72C82 80 72 84 68 76C60 74 54 70 50 66"], ["thin", "M30 58C32 48 40 44 48 46"]],
     f1: [["", "M50 50C46 42 60 38 63 50C66 66 40 70 35 52C31 32 62 22 75 42C86 66 58 86 36 76"], ["", "M36 76C30 74 28 82 34 85C52 92 74 86 84 68"]],
@@ -47,6 +33,7 @@
     d1: [["", "M28 42L35 88L66 88L73 42Z"], ["", "M26 42C24 22 44 20 50 26C60 16 78 26 75 42Z"], ["", "M60 24L68 6L78 8"], ["thin", "M33 58C44 63 56 53 69 58"]]
   };
   FOOD.w2 = FOOD.w1;
+  FOOD.burger = [["", "M16 44C16 20 84 18 85 43C85 48 17 49 16 44Z"], ["", "M13 54C24 60 30 49 42 55C54 61 60 50 72 55C78 57 84 56 88 53"], ["", "M17 62L84 61C88 66 84 71 78 70L22 71C15 71 13 66 17 62Z"], ["", "M18 77L83 76C84 86 76 88 68 88L32 88C24 88 17 86 18 77Z"], ["thin", "M36 32L39 30"], ["thin", "M50 28L53 29"], ["thin", "M63 33L66 32"]];
   function food(id) { return FOOD[id] ? '<svg class="sk" viewBox="4 4 92 92">' + boil(FOOD[id], 2.4) + "</svg>" : ""; }
 
   function look(x, y) {
@@ -58,5 +45,5 @@
   }
   function cheer(el) { el.classList.remove("cheer"); void el.offsetWidth; el.classList.add("cheer"); clearTimeout(el.cheerT); el.cheerT = setTimeout(function () { el.classList.remove("cheer"); }, 1300); }
   ["pointerdown", "pointermove"].forEach(function (ev) { window.addEventListener(ev, function (e) { look(e.clientX, e.clientY); }, { passive: true }); });
-  window.Guys = { head: head, scene: scene, food: food, look: look, cheer: cheer };
+  window.Guys = { head: head, food: food, look: look, cheer: cheer };
 })();

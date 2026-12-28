@@ -14,9 +14,10 @@ js/config.js          ← EDIT THIS: WhatsApp number, phones, Pixel ID, menu, pr
 js/pixel.js           Meta Pixel loader + event helper
 js/analytics.js       Google Analytics 4 (visitors, sources, item views, WhatsApp funnel)
 js/app.js             menu, item page, cart, WhatsApp message
-interactive/          second menu page (burger builder) at /interactive/, for ads and shared links; same tracking events, marked menu: "interactive"
-interactive/guys.*    the two box-head guys as moving white line drawings
-assets/img/layers/    burger layer cut-outs used by interactive/
+js/builder.js         burger item page as layers (recipes, what can be taken off)
+js/guys.js            the two box-head guys and tray sketches as moving white line drawings
+interactive/          old link, sends visitors to the main menu
+assets/img/layers/    burger layer cut-outs used by js/builder.js
 assets/img/hero.webp  home hero photo
 assets/img/menu/      one photo per item: <id>.webp (900px) + <id>-t.webp (360px thumb)
 assets/img/og-image.jpg  link preview image (1200×630)
@@ -33,6 +34,7 @@ robots.txt, sitemap.xml, site.webmanifest
 | Change a price or name | `MENU` → the item's `p` (price in IQD) / `ar` / `en` / `d` (description, optional) |
 | Double meat price, size or on/off | `DOUBLE` → `p` (IQD added per burger) / `size` / `on` |
 | Free delivery area, spellings or on/off | `FREE_DELIVERY` → `area` / `words` / `not` / `on` |
+| Burger ingredients | `RECIPE` in `js/builder.js`; a line with `k` can be taken off, at the same price |
 | Add Pepsi | uncomment the `d2` line in `MENU` and add `assets/img/menu/d2.webp` + `d2-t.webp` |
 | Change the WhatsApp that receives orders | `whatsapp` (format `9647XXXXXXXXX`, no +, no leading 0) |
 | Change the number the call buttons dial | `callPhone` (local format, `07XXXXXXXXX`) |
@@ -54,6 +56,7 @@ Photos must be **top-down (90°), square, transparent background, dish centred**
 | Lead + Contact + custom `WhatsAppOrder` | customer taps "دز الطلب على الواتساب" |
 | Contact + custom `PhoneCall` | customer taps a call button or a phone number |
 | Contact + custom `WhatsAppClick` | customer taps a direct WhatsApp button (not a full order, so no Lead) |
+| custom `CustomizeBurger` | customer takes an ingredient off (once per burger page opened) |
 | custom `InstagramClick` | customer taps the Instagram link |
 
 `PhoneCall` and `WhatsAppClick` carry `placement`: `top`, `middle`, `end`, `item`, `cart`, `nav`, `footer`. GA4 gets them as `phone_call_click` / `whatsapp_click`; Clarity gets the events plus the `contact_from` tag.
