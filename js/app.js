@@ -72,6 +72,15 @@
     S.phones.map(function (p) { return '<a href="tel:' + p + '">' + p + "</a>"; }).join("") +
     '<a href="https://www.instagram.com/' + S.instagram + '/" target="_blank" rel="noopener">@' + S.instagram + "</a>";
 
+  /* free delivery area */
+  var FD = (window.FREE_DELIVERY && FREE_DELIVERY.on) ? FREE_DELIVERY : null;
+  if (FD) {
+    FD.to = "لل" + FD.area.replace(/^ال/, "");   // الكرادة -> للكرادة
+    $("freeDel").innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="17" r="3"/><circle cx="18.5" cy="17" r="2.5"/><path d="M9 17h4l3-6M13 6h3l2.5 8.5M3 12h7l2 5M3 8h5v4"/></svg><b>التوصيل مجاني ' + FD.to + "</b>";
+    $("freeDel").hidden = false;
+    $("footDel").textContent = " (مجاني " + FD.to + ")";
+  }
+
   /* call + WhatsApp buttons: every .reach block on the page (data-only="call" leaves WhatsApp out) */
   var callIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16.5v3a2 2 0 0 1-2.2 2A18 18 0 0 1 2.5 5.2 2 2 0 0 1 4.5 3h3a1.5 1.5 0 0 1 1.5 1.3c.1.9.3 1.8.6 2.6a1.5 1.5 0 0 1-.3 1.6L8 9.8a14 14 0 0 0 6.2 6.2l1.3-1.3a1.5 1.5 0 0 1 1.6-.3c.8.3 1.7.5 2.6.6A1.5 1.5 0 0 1 21 16.5Z"/></svg>';
   var waIcon = $("navWa").innerHTML;
@@ -210,26 +219,39 @@
   $("clearBtn").onclick = function () { cart.clear(); code = ""; save(); badge(false); renderCart(); quick(); };
 
   var isDel = function () { return $("tDel").checked; };
+  /* same spelling for ة/ه, أ/ا and spaces, so any way of typing the area matches */
+  function plain(s) { return s.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/ة/g, "ه").replace(/[أإآ]/g, "ا").replace(/\s+/g, " "); }
+  function freeHere() {
+    if (!FD || !isDel()) return false;
+    var a = plain($("fAddr").value);
+    FD.not.forEach(function (w) { a = a.split(plain(w)).join(" "); });
+    return FD.words.some(function (w) { return a.indexOf(plain(w)) > -1; });
+  }
+  function delUI() {
+    var free = freeHere(), typed = $("fAddr").value.trim();
+    $("sDel").hidden = !isDel(); $("sDelV").classList.toggle("fr", free);
+    $("sDelV").textContent = free ? "مجاني" : FD && !typed ? "مجاني " + FD.to + "، والباقي حسب المنطقة" : "يحدده الكاشير حسب منطقتك";
+  }
   function orderLine(id, q) { return "• " + q + " × " + ITEMS[id].ar + (ITEMS[id].base ? " (لحم زيادة " + DB.size + ")" : "") + " — " + fmt(q * ITEMS[id].p); }
   /* direct WhatsApp buttons: greeting + the cart, plus the item being viewed if it isn't in the cart yet */
   function directMessage() {
     var rows = [...cart], id = !$("v-item").hidden && picked(curId);
     if (id && !cart.has(id)) rows.push([id, qty]);
     var m = ["هلا 2 Guys، أريد أطلب" + (rows.length ? ":" : "")];
-    if (rows.length) m.push.apply(m, rows.map(function (r) { return orderLine(r[0], r[1]); }).concat(["", "المجموع: " + fmt(rows.reduce(function (t, r) { return t + r[1] * ITEMS[r[0]].p; }, 0)) + " " + S.curLabel + " (بدون التوصيل)"]));
+    if (rows.length) m.push.apply(m, rows.map(function (r) { return orderLine(r[0], r[1]); }).concat(["", "المجموع: " + fmt(rows.reduce(function (t, r) { return t + r[1] * ITEMS[r[0]].p; }, 0)) + " " + S.curLabel + (FD ? " (بدون التوصيل، ومجاني " + FD.to + ")" : " (بدون التوصيل)")]));
     var s = sourceLine(); if (s) m.push("", s);
     return m.join("\n");
   }
   function message() {
     var m = ["هلا 2 Guys، طلب جديد #" + code, ""]
       .concat([...cart].map(function (r) { return orderLine(r[0], r[1]); }))
-      .concat(["", "المجموع: " + fmt(totals().t) + " " + S.curLabel + " (بدون التوصيل)", "النوع: " + (isDel() ? "توصيل" : "استلام"), "الاسم: " + $("fName").value.trim()]);
+      .concat(["", "المجموع: " + fmt(totals().t) + " " + S.curLabel + (freeHere() ? "" : " (بدون التوصيل)"), "النوع: " + (isDel() ? "توصيل" + (freeHere() ? " (مجاني، " + FD.area + ")" : "") : "استلام"), "الاسم: " + $("fName").value.trim()]);
     if (isDel()) m.push("العنوان: " + $("fAddr").value.trim());
     var n = $("fNote").value.trim(); if (n) m.push("ملاحظات: " + n);
     var s = sourceLine(); if (s) m.push("", s);
     return m.join("\n");
   }
-  function link() { $("waBtn").href = "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(message()); }
+  function link() { delUI(); $("waBtn").href = "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(message()); }
   function validate() {
     if (!$("fName").value.trim()) return "اكتب اسمك حتى نعرف الطلب منو.";
     if (isDel() && !$("fAddr").value.trim()) return "اكتب المنطقة وأقرب نقطة دالة حتى يوصلك الدلفري.";
@@ -277,7 +299,7 @@
             (others.length ? '<p class="sh"><span>٣</span> وهم علينا</p><div class="tls">' + others.map(function (f) { return tile(o, ITEMS[f], "f"); }).join("") + '</div>' : '') +
             '<div class="ofc-ft"><span class="num" data-op="' + o.id + '"></span><button type="button" class="btn" data-oa="' + o.id + '" disabled></button></div>' +
           '</div></div>';
-      }).join("") + '<p class="ofr-n">تدفع سعر البرگر بس. التوصيل حسب منطقتك.</p><button type="button" class="ofr-close" data-x>اغلق</button></div>';
+      }).join("") + '<p class="ofr-n">تدفع سعر البرگر بس. ' + (FD ? "التوصيل مجاني " + FD.to + "، والباقي حسب المنطقة." : "التوصيل حسب منطقتك.") + '</p><button type="button" class="ofr-close" data-x>اغلق</button></div>';
     document.body.appendChild(dlg);
     var tot = function (s) { return s.c.reduce(function (x, y) { return x + y; }, 0); };
     var oUI = function () {
