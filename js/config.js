@@ -40,6 +40,17 @@ window.OFFERS = {
   ]
 };
 
+/* Free delivery area: line under the hero photo, footer, cart and WhatsApp order.
+   words: spellings that count as this area when the customer types the address.
+   not: places with a similar name that are NOT included (the cashier sets the price there).
+   on:false hides it everywhere. */
+window.FREE_DELIVERY = {
+  on: true,
+  area: "الكرادة",
+  words: ["كرادة", "karada", "karrada"],
+  not: ["كرادة مريم", "karada mariam", "karadat mariam", "karrada mariam", "karradat mariam"]
+};
+
 /* Double meat: button on the item page and in the cart for the items listed below.
    p is added to the item's price (per burger). on:false hides it everywhere. */
 window.DOUBLE = {
