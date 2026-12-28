@@ -1,0 +1,51 @@
+/* the two guys (guys.js): white hand-drawn lines */
+.guy path,.scene path,.sk path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.guy .bold,.scene .bold{stroke-width:4.6}
+.guy .thin,.scene .thin,.sk .thin{stroke-width:1.8;opacity:.75}
+.guy .fill,.scene .fill{fill:var(--guy-fill,#193F32);stroke:none}
+.scene path{stroke-width:2.4}.scene .bold{stroke-width:4}
+.scene .nod path{stroke-width:1.9}.scene .nod .bold{stroke-width:3.4}
+.eyes{fill:#fff;transition:transform .18s ease-out}
+.guy{display:block;overflow:visible}
+/* three drawings, one at a time */
+.fr{animation:boil .43s steps(1) infinite;opacity:0}
+.f1{animation-delay:-.29s}.f2{animation-delay:-.143s}
+@keyframes boil{0%{opacity:1}33.3%{opacity:0}}
+.m2{opacity:0}.cheer .m2{opacity:1}.cheer .m1{opacity:0}
+.cheer .guy{animation:hop .42s cubic-bezier(.3,0,.4,1) 3}
+.cheer .guy-b{animation-delay:.1s}
+@keyframes hop{45%{transform:translateY(-34%) rotate(-7deg)}}
+
+/* opening: the lines draw themselves, the burger lands between them. Tap anywhere to skip */
+.intro{--guy-fill:#10291F;position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:20px;background:var(--deep);cursor:pointer;transition:opacity .35s,transform .35s;border:0;width:100%;text-align:center}
+.intro.out{opacity:0;transform:scale(1.06);pointer-events:none}
+.intro .pic{position:relative;width:min(100%,440px)}
+.scene{display:block;width:100%;overflow:visible}
+.intro img{height:auto;position:absolute;left:50%;bottom:3%;width:35%;margin-left:-17.5%;animation:drop .6s 1s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes drop{from{transform:translateY(-330px) rotate(-14deg);opacity:0}}
+.intro b{font-size:clamp(42px,12.5vw,56px);line-height:1.1;font-weight:700;animation:rise .45s 1.25s both}
+.intro small{font-size:18px;font-weight:600;color:var(--dim);animation:rise .45s 1.4s both}
+@keyframes rise{from{transform:translateY(24px);opacity:0}}
+.scene .f0 path:not(.fill){stroke-dasharray:1;animation:pen .85s ease-in-out both}
+.scene .nod .f0 path:not(.fill){animation-delay:.25s}
+@keyframes pen{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.scene .fr{animation-delay:1.1s}.scene .f0{opacity:1;animation-fill-mode:none}
+.scene .f1{animation-delay:1.243s}.scene .f2{animation-delay:1.386s}
+.scene .eyes{animation:rise .2s .9s backwards}
+.scene .nod{transform-origin:110px 176px;animation:nod .5s 1.35s ease-in-out 3 alternate both}
+@keyframes nod{to{transform:rotate(5deg)}}
+.scene .spark{transform-origin:180px 100px;animation:rise .2s 1.35s both}
+
+/* heads beside a message, looking over the edge below them */
+.peek{display:flex;align-items:flex-end;flex:none;height:46px;clip-path:inset(-50px -12px 0)}
+.peek .guy{width:52px;margin-bottom:-9px}
+.peek .guy+.guy{margin-inline-start:-6px}
+
+/* empty tray spots */
+.tray .sk{display:block;width:100%;opacity:.5}
+.sk path{stroke-width:3}
+
+/* one guy on the WhatsApp button once the order is ready */
+.ready{--guy-fill:#10291F;position:absolute;left:34px;bottom:calc(100% - 17px);width:62px;pointer-events:none;animation:up .5s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes up{from{transform:translateY(60px)}}
+@media (prefers-reduced-motion:reduce){.fr{opacity:0}.f0{opacity:1!important}.scene .f0 path:not(.fill){stroke-dasharray:none}}

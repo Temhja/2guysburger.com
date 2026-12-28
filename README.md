@@ -14,6 +14,9 @@ js/config.js          ← EDIT THIS: WhatsApp number, phones, Pixel ID, menu, pr
 js/pixel.js           Meta Pixel loader + event helper
 js/analytics.js       Google Analytics 4 (visitors, sources, item views, WhatsApp funnel)
 js/app.js             menu, item page, cart, WhatsApp message
+interactive/          second menu page (burger builder) at /interactive/, for ads and shared links; same tracking events, marked menu: "interactive"
+interactive/guys.*    the two box-head guys as moving white line drawings
+assets/img/layers/    burger layer cut-outs used by interactive/
 assets/img/hero.webp  home hero photo
 assets/img/menu/      one photo per item: <id>.webp (900px) + <id>-t.webp (360px thumb)
 assets/img/og-image.jpg  link preview image (1200×630)
